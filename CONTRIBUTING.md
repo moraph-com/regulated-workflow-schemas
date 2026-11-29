@@ -56,6 +56,18 @@ All example data must be fictional. Don't paste real records, even redacted ones
 - `scripts/build-types.mjs` and `scripts/build-docs.mjs`: generate `types/` and `docs/` from the schemas.
 - `test/`: Node's built-in test runner; `npm test` builds first.
 
+## Dependencies
+
+Dependabot proposes updates weekly, with the development dependencies in one group. It skips two kinds of major
+update on purpose (`.github/dependabot.yml`):
+
+- **TypeScript.** `typescript-eslint` declares which TypeScript versions it supports, and a TypeScript major outside
+  that range makes `npm ci` fail with `ERESOLVE`, which blocks the whole group. Don't upgrade TypeScript by hand
+  either. When `typescript-eslint` publishes support for the next major, raise both together and remove the
+  `typescript` entry under `ignore`.
+- **`@types/node`.** It follows the oldest Node version in `engines`, so a newer major would type-check calls that
+  version lacks. Raise it by hand when the supported range moves.
+
 ## License
 
 By contributing you agree that your contribution is licensed under the Apache License 2.0, the license of this
