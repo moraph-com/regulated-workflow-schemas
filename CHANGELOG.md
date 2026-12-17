@@ -7,6 +7,11 @@ tagged `vX.Y.Z`.
 
 - Breaking: Node.js 22 or later is required (`engines` is `>=22`); Node.js 20 reached end of life on 30 April 2026.
   CI now runs on Node 22, 24 and 26. `rws-validate` always expands `*` itself where the shell does not.
+
+## 0.1.1 (2026-12-18)
+
+- `rws-validate` reads UTF-16 files that start with a byte order mark, as Windows PowerShell 5.1 writes for `>` and
+  `Out-File`, and standard input in the same encoding. Such files used to be reported as not valid JSON.
 - `rws-validate --jsonl` checks JSON Lines files, one record per line, as many exports are written. Each record is
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL

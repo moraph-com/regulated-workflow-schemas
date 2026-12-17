@@ -63,6 +63,17 @@ test("rws-validate accepts files saved with a UTF-8 byte order mark", () => {
   assert.equal(run(["dist/cli.js", file]).status, 0);
 });
 
+test("rws-validate accepts files saved as UTF-16 with a byte order mark (Windows PowerShell output)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-"));
+  const text = `\uFEFF${readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8")}`;
+  const le = join(dir, "utf16le.json");
+  const be = join(dir, "utf16be.json");
+  writeFileSync(le, Buffer.from(text, "utf16le"));
+  writeFileSync(be, Buffer.from(text, "utf16le").swap16());
+  const result = run(["dist/cli.js", le, be]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
 test("rws-validate expands a quoted * pattern itself when the shell didn't", () => {
   const r = run(["dist/cli.js", "examples/*/valid-*.json"]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
