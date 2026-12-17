@@ -11,6 +11,8 @@ tagged `vX.Y.Z`.
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL
   js/polynomial-redos). A `$schema` is matched on its last path segment before any `#` fragment.
+- Security: `validate()` rejects a `recordType` option that isn't one of the formats, with a `recordType` error.
+  JavaScript callers could pass `"constructor"` and have any record reported valid, or `"foo"` and get a `TypeError`.
 - Docs build: table cells escape backslashes before pipes (CodeQL js/incomplete-sanitization).
 
 ## 0.1.0 (2026-10-19)

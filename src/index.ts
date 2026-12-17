@@ -307,6 +307,22 @@ const fromRule = (e: RuleError): ValidationError => ({
  * ```
  */
 export function validate(record: unknown, options: ValidateOptions = {}): ValidationResult {
+  // JavaScript callers, forms and query strings can pass any string; "constructor" or "__proto__" would otherwise
+  // reach the plain-object lookups below and pass every record or throw.
+  if (options.recordType !== undefined && !isRecordType(options.recordType)) {
+    return {
+      valid: false,
+      recordType: null,
+      errors: [
+        {
+          path: "",
+          source: "schema",
+          keyword: "recordType",
+          message: `unknown format ${JSON.stringify(String(options.recordType))}: use one of ${RECORD_TYPES.join(", ")}`,
+        },
+      ],
+    };
+  }
   const { fromSchema, fromRecordType } = declared(record);
   if (!options.recordType && fromSchema && fromRecordType && fromSchema !== fromRecordType) {
     return {
