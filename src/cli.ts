@@ -18,8 +18,10 @@
  * @module
  */
 import * as fs from "node:fs";
+import { once } from "node:events";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, validate, type RecordType, type ValidationResult } from "./index.js";
+import { jsonlLines } from "./jsonl.js";
 
 const USAGE = `Usage: rws-validate [options] <file.json | ->...
 
@@ -46,59 +48,82 @@ export type FileResult = ValidationResult & {
   readError?: string;
 };
 
-/**
- * Expand a `*` pattern when the shell didn't (Windows `cmd.exe` passes patterns through literally). Uses
- * `fs.globSync`, available from Node.js 22; on older versions the pattern is left as is and reported as not found.
- */
+/** Expand a `*` pattern when the shell didn't (Windows `cmd.exe` passes patterns through literally). */
 function expand(arg: string): string[] {
   if (arg === "-" || !arg.includes("*") || fs.existsSync(arg)) return [arg];
-  const globSync = (fs as unknown as { globSync?: (p: string) => string[] }).globSync;
-  const matches = globSync ? globSync(arg).sort() : [];
+  const matches = fs.globSync(arg).sort();
   return matches.length ? matches : [arg];
 }
 
-/** Read a file's text. A UTF-8 byte order mark (common in files saved by Windows tools) is dropped. */
-const readText = (file: string): string => fs.readFileSync(file === "-" ? 0 : file, "utf8").replace(/^\uFEFF/, "");
+/**
+ * Read a file's text, or standard input for `-`. A file that starts with a UTF-16 byte order mark (Windows PowerShell
+ * 5.1 writes `>` and `Out-File` output that way) is read as UTF-16, little- or big-endian; anything else as UTF-8. The
+ * byte order mark, UTF-8 ones included (common in files saved by Windows tools), is dropped.
+ */
+function readText(file: string): string {
+  const bytes = fs.readFileSync(file === "-" ? 0 : file);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2)).swap16().toString("utf16le");
+  return bytes.toString("utf8").replace(/^\uFEFF/, "");
+}
 
 /** Why a file or line couldn't be checked, in the words the output uses. */
-function readErrorOf(e: unknown): string {
+function readErrorOf(e: unknown, file?: string): string {
   const err = e as NodeJS.ErrnoException;
-  if (err.code === "ENOENT") return "file not found";
+  if (err.code === "ENOENT") return file?.includes("*") ? `no files match ${file}` : "file not found";
+  if (err.code === "EISDIR") return `is a folder: give the files, for example ${file ?? "<folder>"}/*.json`;
+  if (err.code === "EACCES") return "no permission to read it";
   return err instanceof SyntaxError ? `not valid JSON: ${err.message}` : err.message;
 }
 
 type Options = Parameters<typeof validate>[1];
 
-/** Check one file: one record, or with `jsonl` one per non-blank line. */
-function checkFile(file: string, options: Options, jsonl: boolean): FileResult[] {
-  let text: string;
+/** Check a file that holds one record. */
+function checkFile(file: string, options: Options): FileResult {
   try {
-    text = readText(file);
+    return { file, ...validate(JSON.parse(readText(file)), options) };
   } catch (e) {
-    return [{ file, valid: false, recordType: null, errors: [], readError: readErrorOf(e) }];
+    return { file, valid: false, recordType: null, errors: [], readError: readErrorOf(e, file.replace(/[\\/]+$/, "")) };
   }
-  if (!jsonl) {
-    try {
-      return [{ file, ...validate(JSON.parse(text), options) }];
-    } catch (e) {
-      return [{ file, valid: false, recordType: null, errors: [], readError: readErrorOf(e) }];
-    }
-  }
-  const results: FileResult[] = [];
-  text.split(/\r?\n/).forEach((l, i) => {
-    if (!l.trim()) return;
-    const line = i + 1;
-    try {
-      results.push({ file, line, ...validate(JSON.parse(l), options) });
-    } catch (e) {
-      results.push({ file, line, valid: false, recordType: null, errors: [], readError: readErrorOf(e) });
-    }
-  });
-  if (!results.length) results.push({ file, valid: false, recordType: null, errors: [], readError: "no records" });
-  return results;
 }
 
-function main(argv: string[]): number {
+/**
+ * Check a JSON Lines file, one record per non-blank line, handing each result to `emit` as soon as its line is read
+ * (b2af0916): the file is streamed, never read into one string, so an export of any size can be checked.
+ */
+async function checkJsonl(file: string, options: Options, emit: (r: FileResult) => Promise<void>): Promise<void> {
+  let records = 0;
+  try {
+    for await (const { line, text } of jsonlLines(file === "-" ? process.stdin : fs.createReadStream(file))) {
+      if (!text.trim()) continue;
+      records++;
+      let result: FileResult;
+      try {
+        result = { file, line, ...validate(JSON.parse(text), options) };
+      } catch (e) {
+        result = { file, line, valid: false, recordType: null, errors: [], readError: readErrorOf(e) };
+      }
+      await emit(result);
+    }
+  } catch (e) {
+    await emit({
+      file,
+      valid: false,
+      recordType: null,
+      errors: [],
+      readError: readErrorOf(e, file.replace(/[\\/]+$/, "")),
+    });
+    return;
+  }
+  if (!records) await emit({ file, valid: false, recordType: null, errors: [], readError: "no records" });
+}
+
+/** Write to standard output, waiting when a pipe is full so a long export doesn't pile up in memory. */
+async function write(text: string): Promise<void> {
+  if (!process.stdout.write(text)) await once(process.stdout, "drain");
+}
+
+async function main(argv: string[]): Promise<number> {
   let args;
   try {
     args = parseArgs({
@@ -139,32 +164,43 @@ function main(argv: string[]): number {
     schemaOnly: !!values["schema-only"],
   };
   const jsonl = !!values.jsonl;
-  const results: FileResult[] = positionals.flatMap(expand).flatMap((file) => checkFile(file, options, jsonl));
 
-  if (values.json) {
-    process.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
-  } else {
-    for (const r of results) {
-      const where = r.line ? `${r.file}:${r.line}` : r.file;
-      if (r.readError) process.stdout.write(`✗ ${where}: can't check: ${r.readError}\n`);
-      else if (r.valid) process.stdout.write(`✓ ${where} (${String(r.recordType)})\n`);
-      else {
-        process.stdout.write(`✗ ${where}${r.recordType ? ` (${r.recordType})` : ""}\n`);
-        for (const e of r.errors)
-          process.stdout.write(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]\n`);
-      }
+  // Each result is printed as it comes; only the counts are kept for the summary and the exit code.
+  let total = 0;
+  let valid = 0;
+  let unread = 0;
+  const emit = async (r: FileResult): Promise<void> => {
+    total++;
+    if (r.valid) valid++;
+    if (r.readError) unread++;
+    if (values.json) {
+      // The same text JSON.stringify(results, null, 2) gives for the whole array, one entry at a time.
+      const entry = JSON.stringify(r, null, 2).replace(/\n/g, "\n  ");
+      await write(`${total === 1 ? "[\n" : ",\n"}  ${entry}`);
+      return;
     }
-    const valid = results.filter((r) => r.valid).length;
-    const unread = results.filter((r) => r.readError).length;
-    const invalid = results.length - valid - unread;
-    if (results.length > 1) {
-      process.stdout.write(
-        `\n${valid} valid, ${invalid} invalid${unread ? `, ${unread} not checked` : ""} (${results.length} ${jsonl ? "records" : "files"})\n`,
-      );
+    const where = r.line ? `${r.file}:${r.line}` : r.file;
+    if (r.readError) await write(`✗ ${where}: can't check: ${r.readError}\n`);
+    else if (r.valid) await write(`✓ ${where} (${String(r.recordType)})\n`);
+    else {
+      await write(`✗ ${where}${r.recordType ? ` (${r.recordType})` : ""}\n`);
+      for (const e of r.errors) await write(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]\n`);
     }
+  };
+  for (const file of positionals.flatMap(expand)) {
+    if (jsonl) await checkJsonl(file, options, emit);
+    else await emit(checkFile(file, options));
   }
-  if (results.some((r) => r.readError)) return 2;
-  return results.every((r) => r.valid) ? 0 : 1;
+
+  if (values.json) await write(total ? "\n]\n" : "[]\n");
+  else if (total > 1) {
+    const invalid = total - valid - unread;
+    await write(
+      `\n${valid} valid, ${invalid} invalid${unread ? `, ${unread} not checked` : ""} (${total} ${jsonl ? "records" : "files"})\n`,
+    );
+  }
+  if (unread) return 2;
+  return valid === total ? 0 : 1;
 }
 
 // A reader that stops early (`rws-validate --jsonl export.jsonl | head -1`) closes the pipe while output is still being
@@ -174,4 +210,6 @@ process.stdout.on("error", (err: NodeJS.ErrnoException) => {
   throw err;
 });
 
-process.exitCode = main(process.argv.slice(2));
+void main(process.argv.slice(2)).then((code) => {
+  process.exitCode = code;
+});

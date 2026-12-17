@@ -43,6 +43,15 @@ test("rws-validate exits 2 on usage and read errors", () => {
   assert.equal(run(["dist/cli.js", "-", "-"]).status, 2);
 });
 
+test("rws-validate says plainly when a path is a folder or a pattern matches nothing", () => {
+  const folder = run(["dist/cli.js", "examples"]);
+  assert.equal(folder.status, 2);
+  assert.match(folder.stdout, /examples: can't check: is a folder: give the files, for example examples\/\*\.json/);
+  const nomatch = run(["dist/cli.js", "examples/nomatch*.json"]);
+  assert.equal(nomatch.status, 2);
+  assert.match(nomatch.stdout, /can't check: no files match examples\/nomatch\*\.json/);
+});
+
 test("rws-validate reports a file that isn't JSON without hiding the other results", () => {
   const dir = mkdtempSync(join(tmpdir(), "rws-"));
   writeFileSync(join(dir, "broken.json"), "{ not json");
@@ -63,15 +72,22 @@ test("rws-validate accepts files saved with a UTF-8 byte order mark", () => {
   assert.equal(run(["dist/cli.js", file]).status, 0);
 });
 
-test(
-  "rws-validate expands a quoted * pattern itself when the shell didn't",
-  { skip: typeof (await import("node:fs")).globSync !== "function" && "needs Node.js 22" },
-  () => {
-    const r = run(["dist/cli.js", "examples/*/valid-*.json"]);
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /8 valid, 0 invalid \(8 files\)/);
-  },
-);
+test("rws-validate accepts files saved as UTF-16 with a byte order mark (Windows PowerShell output)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-"));
+  const text = `\uFEFF${readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8")}`;
+  const le = join(dir, "utf16le.json");
+  const be = join(dir, "utf16be.json");
+  writeFileSync(le, Buffer.from(text, "utf16le"));
+  writeFileSync(be, Buffer.from(text, "utf16le").swap16());
+  const result = run(["dist/cli.js", le, be]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+test("rws-validate expands a quoted * pattern itself when the shell didn't", () => {
+  const r = run(["dist/cli.js", "examples/*/valid-*.json"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /8 valid, 0 invalid \(8 files\)/);
+});
 
 test("generated TypeScript types are up to date", () => {
   const r = run(["scripts/build-types.mjs", "--check"]);
@@ -186,3 +202,46 @@ test("the README's field counts match the docs", () => {
     assert.equal(Number(row.split("|").at(-2).trim()), fields, t);
   }
 });
+
+test(
+  "rws-validate --jsonl streams its input: each line is read before the rest arrives (b2af0916)",
+  { timeout: 10_000 },
+  async () => {
+    const { jsonlLines } = await import("../dist/jsonl.js");
+    // The second chunk is sent only once the first line has come out, so a reader that waited for the whole text would hang.
+    let release;
+    const gate = new Promise((r) => (release = r));
+    async function* source() {
+      yield Buffer.from('\xef\xbb\xbf{"a":1}\r\n{"b":"\xc3', "latin1"); // a UTF-8 BOM, CRLF, and "é" split across chunks
+      await gate;
+      yield Buffer.from('\xa9"}\r', "latin1");
+      yield Buffer.from('\n\n{"c":3}', "latin1");
+    }
+    const lines = [];
+    for await (const l of jsonlLines(source())) {
+      lines.push(l);
+      if (lines.length === 1) release();
+    }
+    assert.deepEqual(lines, [
+      { line: 1, text: '{"a":1}' },
+      { line: 2, text: '{"b":"é"}' },
+      { line: 3, text: "" },
+      { line: 4, text: '{"c":3}' },
+    ]);
+
+    // UTF-16 big-endian with its BOM, cut at odd byte counts.
+    const be = Buffer.from("﻿x\ny", "utf16le").swap16();
+    const parts = [be.subarray(0, 1), be.subarray(1, 4), be.subarray(4)];
+    const got = [];
+    for await (const l of jsonlLines(
+      (async function* () {
+        yield* parts;
+      })(),
+    ))
+      got.push(l);
+    assert.deepEqual(got, [
+      { line: 1, text: "x" },
+      { line: 2, text: "y" },
+    ]);
+  },
+);
