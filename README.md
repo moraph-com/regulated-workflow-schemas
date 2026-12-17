@@ -23,7 +23,7 @@ cross-field rules JSON Schema can't express, a command-line checker and TypeScri
 
 Maintained by [Moraph](https://www.moraph.com). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-> **Status: 0.1.0, first public draft.** The formats may still change before 1.0. See [Versioning](#versioning).
+> **Status: first public draft.** Package 0.1.1; every schema is at 0.1.0. The formats may still change before 1.0. See [Versioning](#versioning).
 
 The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.1.1](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.1.1) (2026-12-18); see [CHANGELOG.md](CHANGELOG.md).
 
@@ -146,7 +146,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules and the review check
 
 Nothing is deployed: this repository ships a package and schema files.
 
-- CI (`.github/workflows/ci.yml`) runs on Node 20, 22 and 24: `npm ci`, lint, format check, typecheck, tests, and the types and docs sync checks.
+- CI (`.github/workflows/ci.yml`) runs on Node 20, 22 and 24: `npm ci`, lint, format check, typecheck, tests, the types and docs sync checks, a check of every valid example with the built CLI, and `npm pack --dry-run`.
 - Releases are tagged `vX.Y.Z` on GitHub; each schema's `$id` points at the tag where that version was published (see [Versioning](#versioning)). `prepublishOnly` runs lint, format check, typecheck, tests and the sync checks.
 - The package is not on npm yet; publishing is tracked in [#10](https://github.com/moraph-com/regulated-workflow-schemas/issues/10) and the [v0.2.0 milestone](https://github.com/moraph-com/regulated-workflow-schemas/milestone/1).
 
@@ -329,6 +329,6 @@ Domain corrections are especially welcome: if a description gets your field wron
 
 Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md). Email **security@moraph.com** or use GitHub's [private vulnerability reporting](https://github.com/moraph-com/regulated-workflow-schemas/security/advisories/new).
 
-## License / ownership
+## Licence and ownership
 
 [Apache License 2.0](LICENSE). Copyright 2026 Moraph. See [NOTICE](NOTICE).
