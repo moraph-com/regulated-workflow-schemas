@@ -3,6 +3,13 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `rws-validate` says plainly why it can't check a path: a folder ("is a folder: give the files, for example
+  examples/*.json"), a file it may not read ("no permission to read it"), or a pattern that matches nothing ("no files
+  match examples/nomatch*.json"). A folder used to print Node's raw "EISDIR" message, and an unmatched pattern "file
+  not found".
+
 ## 0.1.1 (2026-12-18)
 
 - `rws-validate` reads UTF-16 files that start with a byte order mark, as Windows PowerShell 5.1 writes for `>` and

@@ -70,9 +70,11 @@ function readText(file: string): string {
 }
 
 /** Why a file or line couldn't be checked, in the words the output uses. */
-function readErrorOf(e: unknown): string {
+function readErrorOf(e: unknown, file?: string): string {
   const err = e as NodeJS.ErrnoException;
-  if (err.code === "ENOENT") return "file not found";
+  if (err.code === "ENOENT") return file?.includes("*") ? `no files match ${file}` : "file not found";
+  if (err.code === "EISDIR") return `is a folder: give the files, for example ${file ?? "<folder>"}/*.json`;
+  if (err.code === "EACCES") return "no permission to read it";
   return err instanceof SyntaxError ? `not valid JSON: ${err.message}` : err.message;
 }
 
@@ -84,7 +86,8 @@ function checkFile(file: string, options: Options, jsonl: boolean): FileResult[]
   try {
     text = readText(file);
   } catch (e) {
-    return [{ file, valid: false, recordType: null, errors: [], readError: readErrorOf(e) }];
+    const readError = readErrorOf(e, file.replace(/[\\/]+$/, ""));
+    return [{ file, valid: false, recordType: null, errors: [], readError }];
   }
   if (!jsonl) {
     try {
