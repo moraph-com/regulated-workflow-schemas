@@ -5,8 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
-- `rws-validate` exits quietly when the program reading its output stops early (`rws-validate --jsonl export.jsonl |
-  head -1`), instead of crashing with an `EPIPE` stack trace.
+- `rws-validate` exits quietly when the program reading its output stops early, as `head -1` does, instead of
+  crashing with an `EPIPE` stack trace.
 - `rws-validate --jsonl` checks JSON Lines files, one record per line, as many exports are written. Each record is
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL
