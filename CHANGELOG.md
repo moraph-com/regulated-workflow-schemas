@@ -18,6 +18,8 @@ tagged `vX.Y.Z`.
   `Out-File`, and standard input in the same encoding. Such files used to be reported as not valid JSON.
 - `rws-validate --jsonl` checks JSON Lines files, one record per line, as many exports are written. Each record is
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
+- `rws-validate --jsonl` reads the file a line at a time and prints each result as it goes, so an export larger than
+  about 512 MB, which used to fail with "Cannot create a string longer than ...", can be checked, in flat memory.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL
   js/polynomial-redos). A `$schema` is matched on its last path segment before any `#` fragment.
 - Security: `validate()` rejects a `recordType` option that isn't one of the formats, with a `recordType` error.

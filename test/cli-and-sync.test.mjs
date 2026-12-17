@@ -183,3 +183,46 @@ test("the README's field counts match the docs", () => {
     assert.equal(Number(row.split("|").at(-2).trim()), fields, t);
   }
 });
+
+test(
+  "rws-validate --jsonl streams its input: each line is read before the rest arrives (b2af0916)",
+  { timeout: 10_000 },
+  async () => {
+    const { jsonlLines } = await import("../dist/jsonl.js");
+    // The second chunk is sent only once the first line has come out, so a reader that waited for the whole text would hang.
+    let release;
+    const gate = new Promise((r) => (release = r));
+    async function* source() {
+      yield Buffer.from('\xef\xbb\xbf{"a":1}\r\n{"b":"\xc3', "latin1"); // a UTF-8 BOM, CRLF, and "é" split across chunks
+      await gate;
+      yield Buffer.from('\xa9"}\r', "latin1");
+      yield Buffer.from('\n\n{"c":3}', "latin1");
+    }
+    const lines = [];
+    for await (const l of jsonlLines(source())) {
+      lines.push(l);
+      if (lines.length === 1) release();
+    }
+    assert.deepEqual(lines, [
+      { line: 1, text: '{"a":1}' },
+      { line: 2, text: '{"b":"é"}' },
+      { line: 3, text: "" },
+      { line: 4, text: '{"c":3}' },
+    ]);
+
+    // UTF-16 big-endian with its BOM, cut at odd byte counts.
+    const be = Buffer.from("﻿x\ny", "utf16le").swap16();
+    const parts = [be.subarray(0, 1), be.subarray(1, 4), be.subarray(4)];
+    const got = [];
+    for await (const l of jsonlLines(
+      (async function* () {
+        yield* parts;
+      })(),
+    ))
+      got.push(l);
+    assert.deepEqual(got, [
+      { line: 1, text: "x" },
+      { line: 2, text: "y" },
+    ]);
+  },
+);
