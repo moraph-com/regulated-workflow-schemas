@@ -301,3 +301,15 @@ test("the main entry point doesn't load the Ajv compiler or node:fs", () => {
     .join("\n");
   assert.doesNotMatch(sources, /from "ajv\/dist\/2020|node:fs/);
 });
+
+test("validate rejects an unknown recordType option without throwing", () => {
+  for (const recordType of ["foo", "constructor", "__proto__", "hasOwnProperty", ""])
+    for (const schemaOnly of [false, true]) {
+      const r = validate({ junk: 1 }, { recordType, schemaOnly });
+      assert.equal(r.valid, false, `${recordType} schemaOnly=${schemaOnly}`);
+      assert.equal(r.recordType, null);
+      assert.equal(r.errors.length, 1);
+      assert.equal(r.errors[0].keyword, "recordType");
+      assert.match(r.errors[0].message, /^unknown format .*: use one of /);
+    }
+});
