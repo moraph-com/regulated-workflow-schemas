@@ -5,6 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- `rws-validate` reads UTF-16 files that start with a byte order mark, as Windows PowerShell 5.1 writes for `>` and
+  `Out-File`, and standard input in the same encoding. Such files used to be reported as not valid JSON.
 - `rws-validate --jsonl` checks JSON Lines files, one record per line, as many exports are written. Each record is
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL

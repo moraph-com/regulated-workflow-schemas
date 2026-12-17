@@ -57,8 +57,17 @@ function expand(arg: string): string[] {
   return matches.length ? matches : [arg];
 }
 
-/** Read a file's text. A UTF-8 byte order mark (common in files saved by Windows tools) is dropped. */
-const readText = (file: string): string => fs.readFileSync(file === "-" ? 0 : file, "utf8").replace(/^\uFEFF/, "");
+/**
+ * Read a file's text, or standard input for `-`. A file that starts with a UTF-16 byte order mark (Windows PowerShell
+ * 5.1 writes `>` and `Out-File` output that way) is read as UTF-16, little- or big-endian; anything else as UTF-8. The
+ * byte order mark, UTF-8 ones included (common in files saved by Windows tools), is dropped.
+ */
+function readText(file: string): string {
+  const bytes = fs.readFileSync(file === "-" ? 0 : file);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2)).swap16().toString("utf16le");
+  return bytes.toString("utf8").replace(/^\uFEFF/, "");
+}
 
 /** Why a file or line couldn't be checked, in the words the output uses. */
 function readErrorOf(e: unknown): string {
