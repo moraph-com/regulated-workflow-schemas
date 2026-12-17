@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.1.1 (2026-12-18)
 
 - `rws-validate` reads UTF-16 files that start with a byte order mark, as Windows PowerShell 5.1 writes for `>` and
   `Out-File`, and standard input in the same encoding. Such files used to be reported as not valid JSON.
