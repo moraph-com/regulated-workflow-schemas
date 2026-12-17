@@ -3,10 +3,10 @@
  * `rws-validate`: check JSON record files against the regulated workflow schemas from the command line.
  *
  * ```
- * rws-validate [--schema <recordType>] [--schema-only] [--json] <file.json | ->...
+ * rws-validate [--schema <recordType>] [--schema-only] [--json] [--jsonl] <file.json | ->...
  * ```
  *
- * Each file holds one record. The format is detected from the record's `$schema` or `recordType`, or forced with
+ * Each file holds one record, or with `--jsonl` one record per line (JSON Lines, as exports often are). The format is detected from the record's `$schema` or `recordType`, or forced with
  * `--schema`. `-` reads one record from standard input, so exports can be piped in.
  *
  * Exit codes, for scripts and CI:
@@ -29,7 +29,8 @@ Use - to read one record from standard input.
 Options:
   --schema <type>   check against this format: ${RECORD_TYPES.join(", ")}
   --schema-only     check JSON Schema only; skip the cross-field rules
-  --json            print the results as JSON (an array, one entry per file)
+  --json            print the results as JSON (an array, one entry per record)
+  --jsonl           read JSON Lines: one record per line; blank lines are skipped
   -h, --help        show this help
 
 Exit codes: 0 all valid, 1 some invalid, 2 usage or read error.
@@ -39,6 +40,8 @@ Exit codes: 0 all valid, 1 some invalid, 2 usage or read error.
 export type FileResult = ValidationResult & {
   /** The path as given on the command line, or "-" for standard input. */
   file: string;
+  /** With --jsonl, the record's line number in the file, counted from 1. */
+  line?: number;
   /** Why the file couldn't be checked (not found, not JSON); absent when it was checked. */
   readError?: string;
 };
@@ -54,10 +57,45 @@ function expand(arg: string): string[] {
   return matches.length ? matches : [arg];
 }
 
-/** Read and parse one record. A UTF-8 byte order mark (common in files saved by Windows tools) is ignored. */
-function readRecord(file: string): unknown {
-  const text = fs.readFileSync(file === "-" ? 0 : file, "utf8");
-  return JSON.parse(text.replace(/^\uFEFF/, ""));
+/** Read a file's text. A UTF-8 byte order mark (common in files saved by Windows tools) is dropped. */
+const readText = (file: string): string => fs.readFileSync(file === "-" ? 0 : file, "utf8").replace(/^\uFEFF/, "");
+
+/** Why a file or line couldn't be checked, in the words the output uses. */
+function readErrorOf(e: unknown): string {
+  const err = e as NodeJS.ErrnoException;
+  if (err.code === "ENOENT") return "file not found";
+  return err instanceof SyntaxError ? `not valid JSON: ${err.message}` : err.message;
+}
+
+type Options = Parameters<typeof validate>[1];
+
+/** Check one file: one record, or with `jsonl` one per non-blank line. */
+function checkFile(file: string, options: Options, jsonl: boolean): FileResult[] {
+  let text: string;
+  try {
+    text = readText(file);
+  } catch (e) {
+    return [{ file, valid: false, recordType: null, errors: [], readError: readErrorOf(e) }];
+  }
+  if (!jsonl) {
+    try {
+      return [{ file, ...validate(JSON.parse(text), options) }];
+    } catch (e) {
+      return [{ file, valid: false, recordType: null, errors: [], readError: readErrorOf(e) }];
+    }
+  }
+  const results: FileResult[] = [];
+  text.split(/\r?\n/).forEach((l, i) => {
+    if (!l.trim()) return;
+    const line = i + 1;
+    try {
+      results.push({ file, line, ...validate(JSON.parse(l), options) });
+    } catch (e) {
+      results.push({ file, line, valid: false, recordType: null, errors: [], readError: readErrorOf(e) });
+    }
+  });
+  if (!results.length) results.push({ file, valid: false, recordType: null, errors: [], readError: "no records" });
+  return results;
 }
 
 function main(argv: string[]): number {
@@ -70,6 +108,7 @@ function main(argv: string[]): number {
         schema: { type: "string" },
         "schema-only": { type: "boolean" },
         json: { type: "boolean" },
+        jsonl: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -99,31 +138,18 @@ function main(argv: string[]): number {
     ...(values.schema ? { recordType: values.schema as RecordType } : {}),
     schemaOnly: !!values["schema-only"],
   };
-  const results: FileResult[] = positionals.flatMap(expand).map((file) => {
-    let record: unknown;
-    try {
-      record = readRecord(file);
-    } catch (e) {
-      const err = e as NodeJS.ErrnoException;
-      const readError =
-        err.code === "ENOENT"
-          ? "file not found"
-          : err instanceof SyntaxError
-            ? `not valid JSON: ${err.message}`
-            : err.message;
-      return { file, valid: false, recordType: null, errors: [], readError };
-    }
-    return { file, ...validate(record, options) };
-  });
+  const jsonl = !!values.jsonl;
+  const results: FileResult[] = positionals.flatMap(expand).flatMap((file) => checkFile(file, options, jsonl));
 
   if (values.json) {
     process.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
   } else {
     for (const r of results) {
-      if (r.readError) process.stdout.write(`✗ ${r.file}: can't check: ${r.readError}\n`);
-      else if (r.valid) process.stdout.write(`✓ ${r.file} (${String(r.recordType)})\n`);
+      const where = r.line ? `${r.file}:${r.line}` : r.file;
+      if (r.readError) process.stdout.write(`✗ ${where}: can't check: ${r.readError}\n`);
+      else if (r.valid) process.stdout.write(`✓ ${where} (${String(r.recordType)})\n`);
       else {
-        process.stdout.write(`✗ ${r.file}${r.recordType ? ` (${r.recordType})` : ""}\n`);
+        process.stdout.write(`✗ ${where}${r.recordType ? ` (${r.recordType})` : ""}\n`);
         for (const e of r.errors)
           process.stdout.write(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]\n`);
       }
@@ -133,7 +159,7 @@ function main(argv: string[]): number {
     const invalid = results.length - valid - unread;
     if (results.length > 1) {
       process.stdout.write(
-        `\n${valid} valid, ${invalid} invalid${unread ? `, ${unread} not checked` : ""} (${results.length} files)\n`,
+        `\n${valid} valid, ${invalid} invalid${unread ? `, ${unread} not checked` : ""} (${results.length} ${jsonl ? "records" : "files"})\n`,
       );
     }
   }

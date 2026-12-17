@@ -258,16 +258,19 @@ browsers only.
 npx rws-validate examples/*/valid-*.json
 npx rws-validate --json --schema board-action my-record.json
 some-export-command | npx rws-validate -    # read one record from standard input
+npx rws-validate --jsonl export.jsonl       # one record per line (JSON Lines)
 ```
 
-| Option            | Meaning                                                  |
-| ----------------- | -------------------------------------------------------- |
-| `--schema <type>` | Check against this format instead of detecting it        |
-| `--schema-only`   | Check JSON Schema only; skip the cross-field rules       |
-| `--json`          | Print an array of results, one per file, for other tools |
+| Option            | Meaning                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `--schema <type>` | Check against this format instead of detecting it          |
+| `--schema-only`   | Check JSON Schema only; skip the cross-field rules         |
+| `--json`          | Print an array of results, one per record, for other tools |
+| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped  |
 
 Exit code 0 means every file is valid, 1 that at least one isn't, and 2 a usage error or a file that couldn't be read
-or isn't JSON. Files saved with a UTF-8 byte order mark are accepted. Where the shell doesn't expand `*` (Windows
+or isn't JSON. With `--jsonl`, each record is reported with its line number (`export.jsonl:3`), a line that isn't JSON
+counts as not checked (exit 2) without hiding the other lines, and `--json` results carry a `line` field. Files saved with a UTF-8 byte order mark are accepted. Where the shell doesn't expand `*` (Windows
 `cmd.exe`), `rws-validate` expands it itself on Node.js 22 or later.
 
 ### Privacy
