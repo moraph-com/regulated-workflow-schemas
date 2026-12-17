@@ -43,6 +43,15 @@ test("rws-validate exits 2 on usage and read errors", () => {
   assert.equal(run(["dist/cli.js", "-", "-"]).status, 2);
 });
 
+test("rws-validate says plainly when a path is a folder or a pattern matches nothing", () => {
+  const folder = run(["dist/cli.js", "examples"]);
+  assert.equal(folder.status, 2);
+  assert.match(folder.stdout, /examples: can't check: is a folder: give the files, for example examples\/\*\.json/);
+  const nomatch = run(["dist/cli.js", "examples/nomatch*.json"]);
+  assert.equal(nomatch.status, 2);
+  assert.match(nomatch.stdout, /can't check: no files match examples\/nomatch\*\.json/);
+});
+
 test("rws-validate reports a file that isn't JSON without hiding the other results", () => {
   const dir = mkdtempSync(join(tmpdir(), "rws-"));
   writeFileSync(join(dir, "broken.json"), "{ not json");
