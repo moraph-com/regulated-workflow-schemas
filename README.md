@@ -25,7 +25,7 @@ Maintained by [Moraph](https://www.moraph.com). Contributions are welcome; see [
 
 > **Status: 0.1.0, first public draft.** The formats may still change before 1.0. See [Versioning](#versioning).
 
-The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.1.0](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.1.0) (2026-10-19); see [CHANGELOG.md](CHANGELOG.md).
+The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.1.1](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.1.1) (2026-12-18); see [CHANGELOG.md](CHANGELOG.md).
 
 ### Why open formats
 

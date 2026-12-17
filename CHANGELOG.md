@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.1.1 (2026-12-18)
 
 - `rws-validate --jsonl` checks JSON Lines files, one record per line, as many exports are written. Each record is
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
