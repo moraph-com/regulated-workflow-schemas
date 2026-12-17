@@ -2,7 +2,7 @@
 // published package's entry points, and that the generated types/ and docs/ match the schemas.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -139,6 +139,25 @@ test("rws-validate --jsonl checks one record per line and names each line", () =
   const empty = run(["dist/cli.js", "--jsonl", file]);
   assert.equal(empty.status, 2);
   assert.match(empty.stdout, /can't check: no records/);
+});
+
+test("rws-validate exits quietly when its output pipe closes early", async () => {
+  const record = JSON.stringify(
+    JSON.parse(
+      readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8"),
+    ),
+  );
+  const dir = mkdtempSync(join(tmpdir(), "rws-epipe-"));
+  const file = join(dir, "many.jsonl");
+  writeFileSync(file, `${Array(5000).fill(record).join("\n")}\n`);
+  const child = spawn(process.execPath, ["dist/cli.js", "--jsonl", file], { cwd: root });
+  let stderr = "";
+  child.stderr.on("data", (d) => (stderr += d));
+  child.stdout.once("data", () => child.stdout.destroy());
+  const [code, signal] = await new Promise((resolve) => child.on("close", (c, s) => resolve([c, s])));
+  assert.equal(signal, null);
+  assert.equal(code, 0, stderr);
+  assert.equal(stderr, "");
 });
 
 test("the package's exports resolve by name", async () => {

@@ -167,4 +167,11 @@ function main(argv: string[]): number {
   return results.every((r) => r.valid) ? 0 : 1;
 }
 
+// A reader that stops early (`rws-validate --jsonl export.jsonl | head -1`) closes the pipe while output is still being
+// written. That is not a failure of the check: exit quietly with its result, instead of crashing with a stack trace.
+process.stdout.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code === "EPIPE") process.exit();
+  throw err;
+});
+
 process.exitCode = main(process.argv.slice(2));
