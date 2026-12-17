@@ -46,14 +46,10 @@ export type FileResult = ValidationResult & {
   readError?: string;
 };
 
-/**
- * Expand a `*` pattern when the shell didn't (Windows `cmd.exe` passes patterns through literally). Uses
- * `fs.globSync`, available from Node.js 22; on older versions the pattern is left as is and reported as not found.
- */
+/** Expand a `*` pattern when the shell didn't (Windows `cmd.exe` passes patterns through literally). */
 function expand(arg: string): string[] {
   if (arg === "-" || !arg.includes("*") || fs.existsSync(arg)) return [arg];
-  const globSync = (fs as unknown as { globSync?: (p: string) => string[] }).globSync;
-  const matches = globSync ? globSync(arg).sort() : [];
+  const matches = fs.globSync(arg).sort();
   return matches.length ? matches : [arg];
 }
 

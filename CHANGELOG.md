@@ -3,6 +3,11 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- Breaking: Node.js 22 or later is required (`engines` is `>=22`); Node.js 20 reached end of life on 30 April 2026.
+  CI now runs on Node 22, 24 and 26. `rws-validate` always expands `*` itself where the shell does not.
+
 ## 0.1.1 (2026-12-18)
 
 - `rws-validate` reads UTF-16 files that start with a byte order mark, as Windows PowerShell 5.1 writes for `>` and
