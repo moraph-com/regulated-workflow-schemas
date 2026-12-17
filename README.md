@@ -270,7 +270,7 @@ npx rws-validate --jsonl export.jsonl       # one record per line (JSON Lines)
 
 Exit code 0 means every file is valid, 1 that at least one isn't, and 2 a usage error or a file that couldn't be read
 or isn't JSON. With `--jsonl`, each record is reported with its line number (`export.jsonl:3`), a line that isn't JSON
-counts as not checked (exit 2) without hiding the other lines, and `--json` results carry a `line` field. Files saved with a UTF-8 byte order mark are accepted. Where the shell doesn't expand `*` (Windows
+counts as not checked (exit 2) without hiding the other lines, and `--json` results carry a `line` field. Files saved with a UTF-8 byte order mark are accepted, and so are UTF-16 files with a byte order mark (what Windows PowerShell 5.1 writes for `>` and `Out-File`). Where the shell doesn't expand `*` (Windows
 `cmd.exe`), `rws-validate` expands it itself on Node.js 22 or later.
 
 ### Privacy
