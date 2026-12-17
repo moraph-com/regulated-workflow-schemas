@@ -5,6 +5,9 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- Tests: the second JSON Schema implementation (@hyperjump/json-schema) now checks formats too, as Ajv does, and a new
+  example (`permit-application/invalid-created-at-not-iso`) has a malformed `createdAt`. Until now the cross-check
+  couldn't notice two validators disagreeing about a date or an address.
 - Breaking: Node.js 22 or later is required (`engines` is `>=22`); Node.js 20 reached end of life on 30 April 2026.
   CI now runs on Node 22, 24 and 26. `rws-validate` always expands `*` itself where the shell does not.
 - `rws-validate` says plainly why it can't check a path: a folder ("is a folder: give the files, for example

@@ -1,0 +1,10 @@
+{
+  "reason": "createdAt must be an RFC 3339 date and time with a UTC offset, not a locally formatted date.",
+  "errors": [
+    {
+      "source": "schema",
+      "keyword": "format",
+      "path": "/createdAt"
+    }
+  ]
+}
