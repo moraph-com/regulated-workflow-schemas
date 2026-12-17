@@ -5,9 +5,11 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- Breaking: Node.js 22 or later is required (`engines` is `>=22`); Node.js 20 reached end of life on 30 April 2026.
+  CI now runs on Node 22, 24 and 26. `rws-validate` always expands `*` itself where the shell does not.
 - `rws-validate` says plainly why it can't check a path: a folder ("is a folder: give the files, for example
-  examples/*.json"), a file it may not read ("no permission to read it"), or a pattern that matches nothing ("no files
-  match examples/nomatch*.json"). A folder used to print Node's raw "EISDIR" message, and an unmatched pattern "file
+  examples/_.json"), a file it may not read ("no permission to read it"), or a pattern that matches nothing ("no files
+  match examples/nomatch_.json"). A folder used to print Node's raw "EISDIR" message, and an unmatched pattern "file
   not found".
 
 ## 0.1.1 (2026-12-18)
@@ -18,6 +20,8 @@ tagged `vX.Y.Z`.
   reported with its line number, and a line that isn't JSON is reported without hiding the others.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL
   js/polynomial-redos). A `$schema` is matched on its last path segment before any `#` fragment.
+- Security: `validate()` rejects a `recordType` option that isn't one of the formats, with a `recordType` error.
+  JavaScript callers could pass `"constructor"` and have any record reported valid, or `"foo"` and get a `TypeError`.
 - Docs build: table cells escape backslashes before pipes (CodeQL js/incomplete-sanitization).
 
 ## 0.1.0 (2026-10-19)

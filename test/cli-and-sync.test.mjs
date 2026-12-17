@@ -83,15 +83,11 @@ test("rws-validate accepts files saved as UTF-16 with a byte order mark (Windows
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
-test(
-  "rws-validate expands a quoted * pattern itself when the shell didn't",
-  { skip: typeof (await import("node:fs")).globSync !== "function" && "needs Node.js 22" },
-  () => {
-    const r = run(["dist/cli.js", "examples/*/valid-*.json"]);
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout, /8 valid, 0 invalid \(8 files\)/);
-  },
-);
+test("rws-validate expands a quoted * pattern itself when the shell didn't", () => {
+  const r = run(["dist/cli.js", "examples/*/valid-*.json"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /8 valid, 0 invalid \(8 files\)/);
+});
 
 test("generated TypeScript types are up to date", () => {
   const r = run(["scripts/build-types.mjs", "--check"]);
