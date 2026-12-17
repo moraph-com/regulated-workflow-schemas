@@ -6,7 +6,12 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import { registerSchema, validate as hyperjumpValidate } from "@hyperjump/json-schema/draft-2020-12";
+import {
+  registerSchema,
+  setShouldValidateFormat,
+  validate as hyperjumpValidate,
+} from "@hyperjump/json-schema/draft-2020-12";
+import "@hyperjump/json-schema/formats";
 import { RECORD_TYPES, commonSchema, schemas, validate } from "../dist/index.js";
 import { ANNOTATION_KEYWORDS, STRICT, createAjv } from "../dist/ajv.js";
 
@@ -35,6 +40,9 @@ test("every schema compiles in Ajv strict mode", () => {
 // Interoperability: the schemas are meant for validators in any language. @hyperjump/json-schema is an independent
 // 2020-12 implementation; if it and Ajv disagree on any example, the schemas rely on something Ajv-specific.
 test("a second JSON Schema implementation agrees with Ajv on every example", async () => {
+  // Ajv asserts formats (date-time, uri, email, ...); 2020-12 makes that optional, so turn it on here too, or the two
+  // would disagree on any record whose only problem is a malformed date or address.
+  setShouldValidateFormat(true);
   for (const f of ALL) registerSchema(read(`${f}.schema.json`));
   for (const t of RECORD_TYPES) {
     const dir = new URL(`../examples/${t}/`, import.meta.url);
