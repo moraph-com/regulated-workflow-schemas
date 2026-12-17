@@ -194,7 +194,9 @@ https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/s
 ```
 
 Those URLs resolve once the release is tagged. Load the schemas from local files rather than fetching them at run time.
-For example, in Python with [`jsonschema`](https://python-jsonschema.readthedocs.io):
+For example, in Python with [`jsonschema`](https://python-jsonschema.readthedocs.io), installed with its format
+checkers (`pip install "jsonschema[format-nongpl]"`). Without them, `FORMAT_CHECKER` silently skips `date-time`, `uri`
+and similar formats, so a record with `"createdAt": "not a date"` passes:
 
 ```python
 import json
