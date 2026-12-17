@@ -203,6 +203,13 @@ async function main(argv: string[]): Promise<number> {
   return valid === total ? 0 : 1;
 }
 
+// A reader that stops early (`rws-validate --jsonl export.jsonl | head -1`) closes the pipe while output is still being
+// written. That is not a failure of the check: exit quietly with its result, instead of crashing with a stack trace.
+process.stdout.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code === "EPIPE") process.exit();
+  throw err;
+});
+
 void main(process.argv.slice(2)).then((code) => {
   process.exitCode = code;
 });
