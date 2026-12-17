@@ -93,6 +93,54 @@ test("rws-validate reads a record from stdin with -", () => {
   assert.match(r.stdout, /✓ - \(board-action\)/);
 });
 
+test("rws-validate --jsonl checks one record per line and names each line", () => {
+  const read = (f) => JSON.stringify(JSON.parse(readFileSync(new URL(`../examples/${f}`, import.meta.url), "utf8")));
+  const dir = mkdtempSync(join(tmpdir(), "rws-jsonl-"));
+  const file = join(dir, "export.jsonl");
+  writeFileSync(
+    file,
+    [
+      read("board-action/valid-council-contract-award.json"),
+      "",
+      read("board-action/invalid-self-second.json"),
+      "{not json",
+    ].join("\r\n") + "\n",
+  );
+  const r = run(["dist/cli.js", "--jsonl", file]);
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stdout, /✓ .*export\.jsonl:1 \(board-action\)/);
+  assert.match(
+    r.stdout,
+    /✗ .*export\.jsonl:3 \(board-action\)\n {4}\/motions\/0\/secondedBy .*\[rule:second-differs\]/,
+  );
+  assert.match(r.stdout, /✗ .*export\.jsonl:4: can't check: not valid JSON/);
+  assert.match(r.stdout, /1 valid, 1 invalid, 1 not checked \(3 records\)/);
+
+  const j = run(["dist/cli.js", "--jsonl", "--json", file]);
+  const results = JSON.parse(j.stdout);
+  assert.deepEqual(
+    results.map((x) => [x.line, x.valid]),
+    [
+      [1, true],
+      [3, false],
+      [4, false],
+    ],
+  );
+
+  const ok = spawnSync(process.execPath, ["dist/cli.js", "--jsonl", "-"], {
+    cwd: root,
+    encoding: "utf8",
+    input: `${read("board-action/valid-council-contract-award.json")}\n`,
+  });
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /✓ -:1 \(board-action\)/);
+
+  writeFileSync(file, "\n\n");
+  const empty = run(["dist/cli.js", "--jsonl", file]);
+  assert.equal(empty.status, 2);
+  assert.match(empty.stdout, /can't check: no records/);
+});
+
 test("the package's exports resolve by name", async () => {
   const pkg = await import("@moraph/regulated-workflow-schemas");
   assert.equal(typeof pkg.validate, "function");

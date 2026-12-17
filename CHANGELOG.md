@@ -5,6 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- `rws-validate --jsonl` checks JSON Lines files, one record per line, as many exports are written. Each record is
+  reported with its line number, and a line that isn't JSON is reported without hiding the others.
 - Security: `detectRecordType()` and `validate()` no longer slow down on a long, crafted `$schema` (CodeQL
   js/polynomial-redos). A `$schema` is matched on its last path segment before any `#` fragment.
 - Docs build: table cells escape backslashes before pipes (CodeQL js/incomplete-sanitization).
