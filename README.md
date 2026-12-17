@@ -47,7 +47,7 @@ software: for an examiner, an accreditor, a records request, a migration or a me
 - **Field-by-field documentation** for every format, generated into [`docs/`](docs/) and checked in CI.
 - **Cross-field rules** JSON Schema can't express (tallies, quorum, status history order, date order, near-miss harm), in the JavaScript validator.
 - **`validate()` library** with precompiled validators: no file system access and no `eval`, so it runs in Node.js 20+, browsers and Cloudflare Workers.
-- **`rws-validate` command line** with `--schema`, `--schema-only` and `--json`, reading files or standard input.
+- **`rws-validate` command line** with `--schema`, `--schema-only`, `--json` and `--jsonl` (JSON Lines exports, each record reported with its line number), reading files or standard input.
 - **TypeScript types** generated from the schemas (`@moraph/regulated-workflow-schemas/types`).
 - **Fictional example records**, valid and invalid with expected errors, under [`examples/`](examples/).
 - **Privacy annotations** (`x-sensitivity: personal | free-text`) on every sensitive field.
