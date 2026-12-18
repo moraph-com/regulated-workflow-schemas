@@ -42,7 +42,8 @@ so we can agree on the shape before you write it. Good proposals:
    `invalid-*.expect.json` with the reason and the exact list of errors it must produce (`source`, `keyword`, `path`).
 3. Run `npm run types && npm run bundles && npm run docs` and commit the regenerated `types/`, `bundles/` and `docs/`.
 4. Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` (or `npm run format` to fix).
-5. Bump the schema's `schemaVersion` (and its `$id` tag at release time) and add a line to `CHANGELOG.md`.
+5. Bump the schema's `schemaVersion`, move its `$id` to the tag of the release that will carry the change, and add a
+   line to `CHANGELOG.md`. A test fails while a schema differs from the file at the tag its `$id` names.
 
 All example data must be fictional. Don't paste real records, even redacted ones.
 

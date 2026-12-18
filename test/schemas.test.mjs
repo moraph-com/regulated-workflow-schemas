@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import {
@@ -77,6 +78,27 @@ test("every schema is draft 2020-12 with an $id pinned to a release tag", () => 
         `^https://raw\\.githubusercontent\\.com/moraph-com/regulated-workflow-schemas/v\\d+\\.\\d+\\.\\d+/schemas/${f}\\.schema\\.json$`,
       ),
       f,
+    );
+  }
+});
+
+test("each $id serves this schema: the file at the tag it names is the file here", (t) => {
+  // Records and tools fetch a schema by its $id. An edited schema whose $id still names an old tag would send them
+  // the old text, so a change must move the $id to the release that will carry it. A tag that doesn't exist yet is
+  // that release, still to come; a checkout without tags (git fetch --tags) can't check this at all.
+  const tags = spawnSync("git", ["tag", "--list", "v*"], { encoding: "utf8" });
+  if (tags.status !== 0 || !tags.stdout.trim()) return t.skip("no release tags in this checkout");
+  const known = new Set(tags.stdout.split("\n").filter(Boolean));
+  for (const f of ALL) {
+    const { $id } = read(`${f}.schema.json`);
+    const tag = /\/(v\d+\.\d+\.\d+)\//.exec($id)[1];
+    if (!known.has(tag)) continue;
+    const then = spawnSync("git", ["show", `${tag}:schemas/${f}.schema.json`], { encoding: "utf8" });
+    assert.equal(then.status, 0, `${f}: ${tag} has no schemas/${f}.schema.json`);
+    assert.deepEqual(
+      read(`${f}.schema.json`),
+      JSON.parse(then.stdout),
+      `${f}.schema.json differs from its $id's tag ${tag}: move its $id (and schemaVersion) to the next release`,
     );
   }
 });

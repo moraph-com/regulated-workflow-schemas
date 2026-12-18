@@ -3,6 +3,12 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- A test checks that each schema's `$id` serves that schema: the file at the release tag its `$id` names must be the
+  file in the repository, so an edited schema can't keep an `$id` that sends tools the old text. CI fetches tags for
+  it. A tag still to come (the release that will carry a change) is skipped.
+
 ## 0.6.2 (2026-12-19)
 
 - `rws-validate --github` names files from the repository's root (`GITHUB_WORKSPACE`), as GitHub resolves annotation
