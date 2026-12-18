@@ -329,4 +329,6 @@ test("isValid() answers as validate() does, for the format asked about", () => {
   assert.equal(isValid(action, "permit-application"), false, "a valid record of another format");
   assert.equal(isValid(example("board-action", "invalid-self-second.json"), "board-action"), false, "a rule error");
   assert.equal(isValid(null, "board-action"), false);
+  // From JavaScript the format can be missing (an absent query parameter): that is never "any format".
+  for (const missing of [undefined, null]) assert.equal(isValid(action, missing), false);
 });

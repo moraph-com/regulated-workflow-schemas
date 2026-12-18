@@ -219,6 +219,25 @@ test("rws-validate --github adds GitHub Actions annotations, escaped, with line 
   assert.equal(both.status, 2);
 });
 
+test("rws-validate keeps each problem on one line, so a record can't forge GitHub workflow commands", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-forge-"));
+  const file = join(dir, "forge.json");
+  const record = JSON.parse(
+    readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8"),
+  );
+  record["x\n::warning file=forged.json::injected\r::stop-commands::t\u001b[2J"] = 1;
+  writeFileSync(file, JSON.stringify(record));
+  for (const args of [["--github", file], [file]]) {
+    const r = run(["dist/cli.js", ...args]);
+    assert.equal(r.status, 1);
+    for (const line of r.stdout.split(/\r?\n/)) {
+      assert.ok(!/^\s*::(warning|stop-commands)/.test(line), `a forged command line: ${JSON.stringify(line)}`);
+      assert.ok(!line.includes("\u001b") && !line.includes("\r"), "control characters are shown as escapes");
+    }
+    assert.match(r.stdout, /x\\n::warning file=forged\.json::injected\\r::stop-commands::t\\u001b\[2J/);
+  }
+});
+
 test("the package's exports resolve by name", async () => {
   const pkg = await import("@moraph/regulated-workflow-schemas");
   assert.equal(typeof pkg.validate, "function");

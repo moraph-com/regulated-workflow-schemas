@@ -1,6 +1,6 @@
 {
   "name": "@moraph/regulated-workflow-schemas",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Open JSON Schema (2020-12) record formats for regulated workflows: vendor risk reviews, patient safety event reports, permit applications and board actions. With a validator that runs anywhere JavaScript does, cross-field rules, a CLI and TypeScript types.",
   "license": "Apache-2.0",
   "author": "Moraph (https://www.moraph.com)",

@@ -381,6 +381,18 @@ export interface RecordTypes {
  * if (isValid(record, "board-action")) console.log(record.agendaItem.title); // record: BoardAction here
  * ```
  */
-export function isValid<T extends RecordType>(record: unknown, recordType: T): record is RecordTypes[T] {
+export function isValid<T extends RecordType>(record: unknown, recordType: T): record is RecordTypes[T] & Checked {
+  // The format must be named: from JavaScript, a missing one (undefined or null) would otherwise mean "any format".
+  if (recordType == null) return false;
   return validate(record, { recordType }).valid;
+}
+
+declare const checked: unique symbol;
+/**
+ * Marks a record {@link isValid} has passed. Only a check can give it, so a `false` answer never narrows a value that is
+ * already typed (say `BoardAction`, from a cast or a database) to `never`: the generated types don't express the formats
+ * and cross-field rules, so a typed value can still be invalid.
+ */
+interface Checked {
+  readonly [checked]: true;
 }
