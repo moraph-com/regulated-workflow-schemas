@@ -4,7 +4,7 @@
 // This is JSON Schema 2020-12's own bundling (Core §9.3, "Bundling"): common.schema.json goes into $defs under its $id,
 // unchanged, as an embedded schema resource. The record schema's `common.schema.json#/$defs/...` references resolve
 // against its $id to that same URL, which the validator now finds inside the file. Nothing is rewritten, so a bundle
-// accepts exactly the records its schema does.
+// accepts exactly the records its schema does; test/bundles.test.mjs checks that structurally, not only on examples.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import * as prettier from "prettier";
 

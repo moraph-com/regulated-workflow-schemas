@@ -195,7 +195,10 @@ The schemas are plain JSON Schema 2020-12. There are two ways to load one into a
   schemas refer to common with the relative reference `common.schema.json#/$defs/...`, which resolves against their
   `$id`.
 
-Load a bundle or a schema, not both: they share the record schema's `$id`. Each `$id` is the raw GitHub URL of the
+Use bundles for every format or plain schemas for every format, and don't mix the two in one validator: a bundle
+shares its record schema's `$id`, and also carries `common.schema.json`'s, so loading a bundle beside plain schemas
+makes some validators refuse the second copy (Ajv and @hyperjump/json-schema do). Loading all four bundles together
+is fine. Each `$id` is the raw GitHub URL of the
 schema file at the release tag where that version was published, for example:
 
 ```

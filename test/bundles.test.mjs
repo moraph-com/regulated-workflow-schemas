@@ -31,6 +31,24 @@ test("bundles/ is up to date with schemas/", () => {
   assert.equal(r.status, 0, r.stderr);
 });
 
+test("each bundle is its schema with common.schema.json embedded unchanged, and nothing else", () => {
+  // The structural check: the example-based tests below can't notice a weakened definition the examples don't touch.
+  const read = (f) => JSON.parse(readFileSync(new URL(`../schemas/${f}`, import.meta.url), "utf8"));
+  const common = read("common.schema.json");
+  for (const t of RECORD_TYPES) {
+    const { $comment, ...rest } = bundle(t);
+    assert.equal(typeof $comment, "string", t);
+    const { [common.$id]: embedded, ...ownDefs } = rest.$defs;
+    assert.deepStrictEqual(embedded, common, `${t}: embedded common`);
+    const schema = read(`${t}.schema.json`);
+    assert.deepStrictEqual(
+      { ...rest, $defs: ownDefs },
+      { ...schema, $defs: schema.$defs ?? {} },
+      `${t}: record schema`,
+    );
+  }
+});
+
 test("each bundle alone, in Ajv strict mode, accepts exactly what the package's schema check accepts", () => {
   for (const t of RECORD_TYPES) {
     // The package's own strict settings, so a bundle is held to the same standard as the schemas.
