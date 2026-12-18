@@ -192,6 +192,33 @@ test("rws-validate exits quietly when its output pipe closes early, never with 0
   assert.equal(invalid.code, 1, invalid.stderr);
 });
 
+test("rws-validate --github adds GitHub Actions annotations, escaped, with line numbers for JSON Lines", () => {
+  const r = run(["dist/cli.js", "--github", "examples/board-action/invalid-self-second.json"]);
+  assert.equal(r.status, 1);
+  assert.match(
+    r.stdout,
+    /^::error file=examples\/board-action\/invalid-self-second\.json,title=rws-validate%3A board-action::\/motions\/0\/secondedBy .*\[rule:second-differs\]$/m,
+  );
+  assert.match(r.stdout, /^✗ examples\/board-action\/invalid-self-second\.json/m, "the readable output is still there");
+
+  const dir = mkdtempSync(join(tmpdir(), "rws-github-"));
+  const odd = join(dir, "a,b:c.jsonl");
+  const record = readFileSync(new URL("../examples/board-action/invalid-self-second.json", import.meta.url), "utf8");
+  writeFileSync(odd, `${JSON.stringify(JSON.parse(record))}\n{not json\n`);
+  const j = run(["dist/cli.js", "--github", "--jsonl", odd]);
+  const lines = j.stdout.split("\n").filter((l) => l.startsWith("::error"));
+  assert.ok(
+    lines.every((l) => l.includes("a%2Cb%3Ac.jsonl")),
+    "commas and colons in the file name are escaped",
+  );
+  assert.ok(lines.some((l) => l.includes(",line=1,")));
+  assert.ok(lines.some((l) => l.includes(",line=2,") && l.includes("can't check")));
+  assert.ok(lines.every((l) => !/[\r]/.test(l)));
+
+  const both = run(["dist/cli.js", "--github", "--json", "examples/board-action/invalid-self-second.json"]);
+  assert.equal(both.status, 2);
+});
+
 test("the package's exports resolve by name", async () => {
   const pkg = await import("@moraph/regulated-workflow-schemas");
   assert.equal(typeof pkg.validate, "function");
