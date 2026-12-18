@@ -21,6 +21,7 @@ import { RULES, type RuleError } from "./rules.js";
 import { RECORD_TYPES, isRecordType, schemas, type RecordType } from "./schemas.js";
 
 export { RECORD_TYPES, commonSchema, isRecordType, schemas, type JsonSchema, type RecordType } from "./schemas.js";
+import type { BoardAction, PatientSafetyIncident, PermitApplication, VendorRiskReview } from "../types/index.js";
 export { RULES, RULE_DOCS, type RuleCheck, type RuleError } from "./rules.js";
 
 /** One problem with a record. */
@@ -360,4 +361,26 @@ export function validate(record: unknown, options: ValidateOptions = {}): Valida
   if (!check(record)) return { valid: false, recordType, errors: fromAjv(check.errors ?? [], schemas[recordType]) };
   const ruleErrors = options.schemaOnly ? [] : RULES[recordType](record as Record<string, unknown>).map(fromRule);
   return { valid: ruleErrors.length === 0, recordType, errors: ruleErrors };
+}
+
+/** The TypeScript type of a record in each format, for {@link isValid}. */
+export interface RecordTypes {
+  "vendor-risk-review": VendorRiskReview;
+  "patient-safety-incident": PatientSafetyIncident;
+  "permit-application": PermitApplication;
+  "board-action": BoardAction;
+}
+
+/**
+ * Whether `record` is a valid record of `recordType`: its JSON Schema and its cross-field rules, exactly as
+ * {@link validate} checks them. In TypeScript it is a type guard, so a `true` answer narrows `record` to that format's
+ * type and no cast is needed. Use {@link validate} when you need the errors.
+ *
+ * @example
+ * ```ts
+ * if (isValid(record, "board-action")) console.log(record.agendaItem.title); // record: BoardAction here
+ * ```
+ */
+export function isValid<T extends RecordType>(record: unknown, recordType: T): record is RecordTypes[T] {
+  return validate(record, { recordType }).valid;
 }

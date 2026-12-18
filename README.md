@@ -251,13 +251,15 @@ npm install github:moraph-com/regulated-workflow-schemas
 ```
 
 ```ts
-import { validate } from "@moraph/regulated-workflow-schemas";
-import type { BoardAction } from "@moraph/regulated-workflow-schemas/types";
+import { isValid, validate } from "@moraph/regulated-workflow-schemas";
 
 const result = validate(record); // detects the format from $schema or recordType
 if (!result.valid) {
   for (const e of result.errors) console.log(e.path, e.message, `[${e.source}:${e.keyword}]`);
 }
+
+// In TypeScript, isValid narrows the record to its format's type (here BoardAction): no cast needed.
+if (isValid(record, "board-action")) console.log(record.agendaItem.title);
 ```
 
 `validate` checks the JSON Schema first, then, if that passes, the cross-field rules JSON Schema can't express: a tally
@@ -267,6 +269,8 @@ history must end at the current status. Each format's docs list its rules. Error
 `source` (`schema` or `rule`), a stable `keyword` for programs and a plain-language `message` for people.
 
 - `validate(record, { recordType })` forces a format; `{ schemaOnly: true }` skips the cross-field rules.
+- `isValid(record, recordType)` runs the same checks and answers true or false. In TypeScript it is a type guard, and
+  the types for each format are also exported from `@moraph/regulated-workflow-schemas/types`.
 - If a record's `$schema` and `recordType` name different formats, `validate` reports that one problem instead of
   checking against either.
 - `schemas`, `commonSchema` and `RULE_DOCS` export the schemas (read-only) and the rule descriptions.

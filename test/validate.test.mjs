@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { RULES, RULE_DOCS, RECORD_TYPES, detectRecordType, schemas, validate } from "../dist/index.js";
+import { RULES, RULE_DOCS, RECORD_TYPES, detectRecordType, schemas, validate, isValid } from "../dist/index.js";
 
 const example = (t, f) => JSON.parse(readFileSync(new URL(`../examples/${t}/${f}`, import.meta.url), "utf8"));
 
@@ -319,4 +319,12 @@ test("validate rejects an unknown recordType option without throwing", () => {
       assert.equal(r.errors[0].keyword, "recordType");
       assert.match(r.errors[0].message, /^unknown format .*: use one of /);
     }
+});
+
+test("isValid() answers as validate() does, for the format asked about", () => {
+  const action = example("board-action", "valid-council-contract-award.json");
+  assert.equal(isValid(action, "board-action"), true);
+  assert.equal(isValid(action, "permit-application"), false, "a valid record of another format");
+  assert.equal(isValid(example("board-action", "invalid-self-second.json"), "board-action"), false, "a rule error");
+  assert.equal(isValid(null, "board-action"), false);
 });
