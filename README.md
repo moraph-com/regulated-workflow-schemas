@@ -23,9 +23,9 @@ cross-field rules JSON Schema can't express, a command-line checker and TypeScri
 
 Maintained by [Moraph](https://www.moraph.com). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-> **Status: first public draft.** Package 0.3.0; every schema is at 0.1.0. The formats may still change before 1.0. See [Versioning](#versioning).
+> **Status: first public draft.** Package 0.4.0; every schema is at 0.1.0. The formats may still change before 1.0. See [Versioning](#versioning).
 
-The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.3.0](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.3.0) (2026-12-18); see [CHANGELOG.md](CHANGELOG.md).
+The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.4.0](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.4.0) (2026-12-18); see [CHANGELOG.md](CHANGELOG.md).
 
 ### Why open formats
 
