@@ -85,6 +85,7 @@ law, regulation, standard or guidance.
 schemas/      The JSON Schemas: four record formats and common.schema.json
 docs/         Field-by-field documentation, generated from the schemas (npm run docs)
 types/        TypeScript types, generated from the schemas (npm run types)
+bundles/      One self-contained schema per format, common.schema.json embedded (npm run bundles)
 src/          Validator library (index, rules, schemas, ajv entry point) and the rws-validate CLI
 scripts/      Build scripts for precompiled validators, types and docs
 examples/     Fictional valid and invalid records per format, with expected errors
@@ -135,6 +136,7 @@ npm test               # builds, then runs every test, including the docs and ty
 npm run typecheck
 npm run lint && npm run format:check
 npm run types          # regenerate types/ after editing a schema
+npm run bundles        # regenerate bundles/ after editing a schema
 npm run docs           # regenerate docs/ after editing a schema or a rule
 ```
 
@@ -184,29 +186,33 @@ This is a complete, valid permit application:
 
 #### Any language
 
-The schemas are plain JSON Schema 2020-12 in [`schemas/`](schemas/). Load the record's schema and
-`common.schema.json` into any 2020-12 validator; the record schemas refer to common with the relative reference
-`common.schema.json#/$defs/...`, which resolves against their `$id`. Each `$id` is the raw GitHub URL of the file at the
-release tag where that version was published, for example:
+The schemas are plain JSON Schema 2020-12. There are two ways to load one into any 2020-12 validator:
+
+- **One file per format, in [`bundles/`](bundles/).** Each bundle is the record schema with `common.schema.json`
+  embedded under its own `$id`, the way JSON Schema 2020-12 defines bundling, so a validator needs nothing else. It
+  accepts exactly the records the schema in `schemas/` does. This is the simplest choice.
+- **The schemas in [`schemas/`](schemas/)**, with `common.schema.json` loaded beside the record's schema. The record
+  schemas refer to common with the relative reference `common.schema.json#/$defs/...`, which resolves against their
+  `$id`.
+
+Load a bundle or a schema, not both: they share the record schema's `$id`. Each `$id` is the raw GitHub URL of the
+schema file at the release tag where that version was published, for example:
 
 ```
 https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/board-action.schema.json
 ```
 
-Those URLs resolve once the release is tagged. Load the schemas from local files rather than fetching them at run time.
-For example, in Python with [`jsonschema`](https://python-jsonschema.readthedocs.io), installed with its format
-checkers (`pip install "jsonschema[format-nongpl]"`). Without them, `FORMAT_CHECKER` silently skips `date-time`, `uri`
-and similar formats, so a record with `"createdAt": "not a date"` passes:
+Those URLs resolve once the release is tagged. Load the files locally rather than fetching them at run time. For
+example, in Python with [`jsonschema`](https://python-jsonschema.readthedocs.io), installed with its format checkers
+(`pip install "jsonschema[format-nongpl]"`). Without them, `FORMAT_CHECKER` silently skips `date-time`, `uri` and
+similar formats, so a record with `"createdAt": "not a date"` passes:
 
 ```python
 import json
 from jsonschema import Draft202012Validator
-from referencing import Registry, Resource
 
-load = lambda name: json.load(open(f"schemas/{name}.schema.json"))
-common, permit = load("common"), load("permit-application")
-registry = Registry().with_resources([(s["$id"], Resource.from_contents(s)) for s in (common, permit)])
-validator = Draft202012Validator(permit, registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER)
+schema = json.load(open("bundles/permit-application.schema.json"))
+validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
 for error in validator.iter_errors(json.load(open("my-record.json"))):
     print(error.json_path, error.message)
 ```

@@ -3,6 +3,14 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `bundles/`: one self-contained schema per format, the record schema with `common.schema.json` embedded as JSON
+  Schema 2020-12 defines bundling, so a validator in any language loads a single file. Each accepts exactly what its
+  schema in `schemas/` accepts; tests check that in Ajv strict mode and in a second implementation, against every
+  example. Exported as `@moraph/regulated-workflow-schemas/bundles/*`, kept current by `npm run bundles` and
+  `bundles:check`. The README's Python example now loads one bundle.
+
 ## 0.2.0 (2026-12-18)
 
 A minor release because it requires Node.js 22 or later (breaking before 1.0, as the README's Versioning section
