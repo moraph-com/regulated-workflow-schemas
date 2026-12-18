@@ -7,13 +7,15 @@
  * ```
  *
  * Each file holds one record, or with `--jsonl` one record per line (JSON Lines, as exports often are). The format is detected from the record's `$schema` or `recordType`, or forced with
- * `--schema`. `-` reads one record from standard input, so exports can be piped in.
+ * `--schema`. `-` reads standard input (one record, or JSON Lines with `--jsonl`), so exports can be piped in.
  *
  * Exit codes, for scripts and CI:
  *
  * - `0` every file is valid
  * - `1` at least one file is invalid
  * - `2` a usage error, or a file that couldn't be read or isn't JSON (checked files are still reported)
+ * - when the output is closed early (`| head`): the worst of those so far, or `141` if all so far were valid, since the
+ *   rest wasn't checked
  *
  * @module
  */
@@ -26,7 +28,7 @@ import { jsonlLines } from "./jsonl.js";
 const USAGE = `Usage: rws-validate [options] <file.json | ->...
 
 Checks each JSON file against its record format, detected from $schema or recordType.
-Use - to read one record from standard input.
+Use - to read standard input (one record, or JSON Lines with --jsonl).
 
 Options:
   --schema <type>   check against this format: ${RECORD_TYPES.join(", ")}
@@ -35,7 +37,8 @@ Options:
   --jsonl           read JSON Lines: one record per line; blank lines are skipped
   -h, --help        show this help
 
-Exit codes: 0 all valid, 1 some invalid, 2 usage or read error.
+Exit codes: 0 all valid, 1 some invalid, 2 usage or read error;
+if the output is closed early, the worst result so far, or 141 if all so far were valid.
 `;
 
 /** One file's result, as printed by --json. */
@@ -63,9 +66,16 @@ function expand(arg: string): string[] {
 function readText(file: string): string {
   const bytes = fs.readFileSync(file === "-" ? 0 : file);
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes.subarray(2)).swap16().toString("utf16le");
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+    // An odd trailing byte can't be part of a UTF-16 character; drop it, as the --jsonl reader does.
+    const body = bytes.subarray(2, bytes.length - (bytes.length % 2));
+    return Buffer.from(body).swap16().toString("utf16le");
+  }
   return bytes.toString("utf8").replace(/^\uFEFF/, "");
 }
+
+/** The worst result reported so far, for the exit code when the output pipe closes early (below). */
+let worstSoFar = 0;
 
 /** Why a file or line couldn't be checked, in the words the output uses. */
 function readErrorOf(e: unknown, file?: string): string {
@@ -173,6 +183,7 @@ async function main(argv: string[]): Promise<number> {
     total++;
     if (r.valid) valid++;
     if (r.readError) unread++;
+    worstSoFar = Math.max(worstSoFar, r.readError ? 2 : r.valid ? 0 : 1);
     if (values.json) {
       // The same text JSON.stringify(results, null, 2) gives for the whole array, one entry at a time.
       const entry = JSON.stringify(r, null, 2).replace(/\n/g, "\n  ");
@@ -204,9 +215,12 @@ async function main(argv: string[]): Promise<number> {
 }
 
 // A reader that stops early (`rws-validate --jsonl export.jsonl | head -1`) closes the pipe while output is still being
-// written. That is not a failure of the check: exit quietly with its result, instead of crashing with a stack trace.
+// written. Exit quietly instead of crashing with a stack trace, but never with 0: the records after that point weren't
+// checked. The exit code is the worst result so far (2 a read error, 1 an invalid record), or 141 if everything so far
+// was valid (128 + SIGPIPE, what a shell reports for a program stopped by a closed pipe), so `set -o pipefail` scripts
+// still fail.
 process.stdout.on("error", (err: NodeJS.ErrnoException) => {
-  if (err.code === "EPIPE") process.exit();
+  if (err.code === "EPIPE") process.exit(worstSoFar || 141);
   throw err;
 });
 
