@@ -3,6 +3,16 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## 0.6.0 (2026-12-19)
+
+- A [pre-commit](https://pre-commit.com) hook, `rws-validate`, so records can be checked before they are committed
+  (`.pre-commit-hooks.yaml`; the README shows the configuration).
+- `.npmrc` sets `foreground-scripts=false`, so `npm pack` prints only the tarball's name. pre-commit installs a hook by
+  reading that name; with the build's output mixed in, installing the hook failed. npm still shows a failing build's
+  output.
+
+No schema changed: every format is still at 0.1.0.
+
 ## 0.5.0 (2026-12-19)
 
 Adds `rws-validate --github`, with a ready-to-copy GitHub Actions workflow in the README. No schema changed: every
