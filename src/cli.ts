@@ -35,6 +35,7 @@ Options:
   --schema-only     check JSON Schema only; skip the cross-field rules
   --json            print the results as JSON (an array, one entry per record)
   --jsonl           read JSON Lines: one record per line; blank lines are skipped
+  --github          also print GitHub Actions error annotations, so problems show on the files in a pull request
   -h, --help        show this help
 
 Exit codes: 0 all valid, 1 some invalid, 2 usage or read error;
@@ -72,6 +73,22 @@ function readText(file: string): string {
     return Buffer.from(body).swap16().toString("utf16le");
   }
   return bytes.toString("utf8").replace(/^\uFEFF/, "");
+}
+
+/**
+ * GitHub Actions workflow commands for one result's problems (`::error file=...,line=...,title=...::message`), so they
+ * show on the file in a pull request. Values are escaped as GitHub requires: `%`, CR and LF everywhere, and `:` and `,`
+ * in properties too, so a value can't end the command early or start another one.
+ */
+function annotations(r: FileResult): string {
+  const data = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  const prop = (s: string) => data(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+  const at = `file=${prop(r.file)}${r.line ? `,line=${r.line}` : ""}`;
+  const title = `title=${prop(`rws-validate: ${r.recordType ?? "record"}`)}`;
+  if (r.readError) return `::error ${at},${title}::${data(`can't check: ${r.readError}`)}\n`;
+  return r.errors
+    .map((e) => `::error ${at},${title}::${data(`${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]`)}\n`)
+    .join("");
 }
 
 /** The worst result reported so far, for the exit code when the output pipe closes early (below). */
@@ -144,6 +161,7 @@ async function main(argv: string[]): Promise<number> {
         "schema-only": { type: "boolean" },
         json: { type: "boolean" },
         jsonl: { type: "boolean" },
+        github: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -162,6 +180,10 @@ async function main(argv: string[]): Promise<number> {
   }
   if (values.schema !== undefined && !isRecordType(values.schema)) {
     process.stderr.write(`Unknown --schema ${values.schema}. Use one of: ${RECORD_TYPES.join(", ")}\n`);
+    return 2;
+  }
+  if (values.github && values.json) {
+    process.stderr.write("--github and --json can't be used together: --github adds to the readable output.\n");
     return 2;
   }
   if (positionals.filter((p) => p === "-").length > 1) {
@@ -191,6 +213,7 @@ async function main(argv: string[]): Promise<number> {
       return;
     }
     const where = r.line ? `${r.file}:${r.line}` : r.file;
+    if (values.github) await write(annotations(r));
     if (r.readError) await write(`✗ ${where}: can't check: ${r.readError}\n`);
     else if (r.valid) await write(`✓ ${where} (${String(r.recordType)})\n`);
     else {

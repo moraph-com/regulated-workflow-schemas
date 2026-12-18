@@ -3,6 +3,12 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `rws-validate --github` also prints GitHub Actions error annotations (`::error file=...,line=...::...`), so in a
+  workflow each problem shows on its file in the pull request. Values are escaped as GitHub requires; with `--jsonl`
+  each annotation names its line. It can't be combined with `--json`.
+
 ## 0.4.0 (2026-12-18)
 
 Adds `isValid()`, a type guard for TypeScript. No schema changed: every format is still at 0.1.0.
