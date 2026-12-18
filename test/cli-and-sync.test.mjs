@@ -83,6 +83,15 @@ test("rws-validate accepts files saved as UTF-16 with a byte order mark (Windows
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
+test("rws-validate drops a stray odd byte at the end of a UTF-16 file, as --jsonl does", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-"));
+  const text = `\uFEFF${readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8")}`;
+  const be = join(dir, "odd-be.json");
+  writeFileSync(be, Buffer.concat([Buffer.from(text, "utf16le").swap16(), Buffer.from([0x0a])]));
+  const result = run(["dist/cli.js", be]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
 test("rws-validate expands a quoted * pattern itself when the shell didn't", () => {
   const r = run(["dist/cli.js", "examples/*/valid-*.json"]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -157,12 +166,9 @@ test("rws-validate --jsonl checks one record per line and names each line", () =
   assert.match(empty.stdout, /can't check: no records/);
 });
 
-test("rws-validate exits quietly when its output pipe closes early", async () => {
-  const record = JSON.stringify(
-    JSON.parse(
-      readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8"),
-    ),
-  );
+// Like `rws-validate --jsonl many.jsonl | head -1`: the reader closes the pipe after the first output.
+async function closedEarly(example) {
+  const record = JSON.stringify(JSON.parse(readFileSync(new URL(`../examples/${example}`, import.meta.url), "utf8")));
   const dir = mkdtempSync(join(tmpdir(), "rws-epipe-"));
   const file = join(dir, "many.jsonl");
   writeFileSync(file, `${Array(5000).fill(record).join("\n")}\n`);
@@ -171,9 +177,19 @@ test("rws-validate exits quietly when its output pipe closes early", async () =>
   child.stderr.on("data", (d) => (stderr += d));
   child.stdout.once("data", () => child.stdout.destroy());
   const [code, signal] = await new Promise((resolve) => child.on("close", (c, s) => resolve([c, s])));
-  assert.equal(signal, null);
-  assert.equal(code, 0, stderr);
-  assert.equal(stderr, "");
+  return { code, signal, stderr };
+}
+
+test("rws-validate exits quietly when its output pipe closes early, never with 0", async () => {
+  // Everything seen was valid, but the rest wasn't checked: 141, as a shell reports a program stopped by a closed pipe.
+  const valid = await closedEarly("board-action/valid-council-contract-award.json");
+  assert.equal(valid.signal, null);
+  assert.equal(valid.stderr, "");
+  assert.equal(valid.code, 141, valid.stderr);
+  // An invalid record was already reported: 1, so `set -o pipefail` scripts fail on bad data.
+  const invalid = await closedEarly("board-action/invalid-self-second.json");
+  assert.equal(invalid.stderr, "");
+  assert.equal(invalid.code, 1, invalid.stderr);
 });
 
 test("the package's exports resolve by name", async () => {

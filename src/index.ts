@@ -309,7 +309,8 @@ const fromRule = (e: RuleError): ValidationError => ({
 export function validate(record: unknown, options: ValidateOptions = {}): ValidationResult {
   // JavaScript callers, forms and query strings can pass any string; "constructor" or "__proto__" would otherwise
   // reach the plain-object lookups below and pass every record or throw.
-  if (options.recordType !== undefined && !isRecordType(options.recordType)) {
+  // null and undefined both mean "detect the format": a query-string parameter that is absent comes back as null.
+  if (options.recordType != null && !isRecordType(options.recordType)) {
     return {
       valid: false,
       recordType: null,

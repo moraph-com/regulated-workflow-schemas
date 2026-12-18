@@ -119,6 +119,13 @@ test("a $schema that names a different format than recordType gets one clear err
   assert.equal(validate(record, { recordType: "permit-application" }).recordType, "permit-application");
 });
 
+test("recordType null means detect the format, like undefined (an absent query parameter is null)", () => {
+  const record = example("board-action", "valid-council-contract-award.json");
+  const r = validate(record, { recordType: new URLSearchParams("").get("type") });
+  assert.equal(r.valid, true, JSON.stringify(r.errors));
+  assert.equal(r.recordType, "board-action");
+});
+
 test("statusHistory entries must use the format's own statuses", () => {
   const base = example("vendor-risk-review", "valid-due-diligence-minimal.json");
   const at = "2026-01-05T09:00:00Z";

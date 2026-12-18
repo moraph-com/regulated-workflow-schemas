@@ -5,6 +5,13 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- `rws-validate` no longer exits 0 when its output is closed early (`rws-validate --jsonl export.jsonl | head`): the
+  records after that point weren't checked. It exits with the worst result so far, or 141 if everything so far was
+  valid, so `set -o pipefail` scripts fail on bad data again.
+- `validate(record, { recordType: null })` detects the format again, as `undefined` does. Since the unknown-option check
+  it had failed every record, which hit callers passing an absent query-string parameter.
+- `rws-validate` reads a big-endian UTF-16 file with a stray odd byte at the end, as `--jsonl` already did, instead of
+  reporting Node's "Buffer size must be a multiple of 16-bits".
 - Tests: the second JSON Schema implementation (@hyperjump/json-schema) now checks formats too, as Ajv does, and a new
   example (`permit-application/invalid-created-at-not-iso`) has a malformed `createdAt`. Until now the cross-check
   couldn't notice two validators disagreeing about a date or an address.
