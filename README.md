@@ -220,6 +220,21 @@ for error in validator.iter_errors(json.load(open("my-record.json"))):
     print(error.json_path, error.message)
 ```
 
+In Java with [networknt json-schema-validator](https://github.com/networknt/json-schema-validator)
+(`com.networknt:json-schema-validator`, checked with 1.5.6), which also leaves formats unchecked unless asked:
+
+```java
+var json = new ObjectMapper();
+var schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(
+    json.readTree(Path.of("bundles/permit-application.schema.json").toFile()),
+    SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build());
+for (var error : schema.validate(json.readTree(Path.of("my-record.json").toFile()))) System.out.println(error);
+```
+
+Validators differ in how strictly they check `email`: networknt also requires a real top-level domain, so it rejects
+addresses at the reserved `.example` domain that this repository's examples use. Every example gives the same result
+in networknt as in this package once its addresses use `example.com`.
+
 Other validators check the JSON Schema only. The cross-field rules (below) are implemented in this package's
 JavaScript validator; each format's docs list them so they can be implemented elsewhere.
 
