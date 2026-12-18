@@ -3,7 +3,10 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.2.0 (2026-12-18)
+
+A minor release because it requires Node.js 22 or later (breaking before 1.0, as the README's Versioning section
+allows). No schema changed: every format is still at 0.1.0, and its `$id` still names the v0.1.0 tag.
 
 - `rws-validate` no longer exits 0 when its output is closed early (`rws-validate --jsonl export.jsonl | head`): the
   records after that point weren't checked. It exits with the worst result so far, or 141 if everything so far was
