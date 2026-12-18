@@ -6,6 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("..", import.meta.url).pathname;
 const run = (args) => spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" });
@@ -217,6 +218,25 @@ test("rws-validate --github adds GitHub Actions annotations, escaped, with line 
 
   const both = run(["dist/cli.js", "--github", "--json", "examples/board-action/invalid-self-second.json"]);
   assert.equal(both.status, 2);
+});
+
+test("rws-validate --github names files from the repository root, whatever folder it runs in", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const env = { ...process.env, GITHUB_WORKSPACE: root };
+  const r = spawnSync(process.execPath, [join(root, "dist/cli.js"), "--github", "invalid-self-second.json"], {
+    cwd: join(root, "examples/board-action"),
+    env,
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /^::error file=examples\/board-action\/invalid-self-second\.json,/m);
+  assert.match(r.stdout, /^✗ invalid-self-second\.json/m, "the readable output keeps the name given");
+  const outside = spawnSync(process.execPath, [join(root, "dist/cli.js"), "--github", "x.json"], {
+    cwd: tmpdir(),
+    env,
+    encoding: "utf8",
+  });
+  assert.match(outside.stdout, /^::error file=x\.json,/m, "a file outside the workspace keeps its name");
 });
 
 test("rws-validate keeps each problem on one line, so a record can't forge GitHub workflow commands", () => {

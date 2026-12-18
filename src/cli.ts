@@ -21,6 +21,7 @@
  */
 import * as fs from "node:fs";
 import { once } from "node:events";
+import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, validate, type RecordType, type ValidationResult } from "./index.js";
 import { jsonlLines } from "./jsonl.js";
@@ -90,6 +91,18 @@ function oneLine(s: string): string {
 }
 
 /**
+ * A file's path as GitHub resolves annotation paths: from the repository's root (GITHUB_WORKSPACE), not from the
+ * folder the command runs in, which a step's `working-directory` can change. Paths outside the workspace, standard
+ * input and runs outside GitHub Actions keep the name given.
+ */
+function inWorkspace(file: string): string {
+  const root = process.env.GITHUB_WORKSPACE;
+  if (!root || file === "-") return file;
+  const rel = path.relative(root, path.resolve(file));
+  return rel && !rel.startsWith("..") && !path.isAbsolute(rel) ? rel.split(path.sep).join("/") : file;
+}
+
+/**
  * GitHub Actions workflow commands for one result's problems (`::error file=...,line=...,title=...::message`), so they
  * show on the file in a pull request. Values are escaped as GitHub requires: `%`, CR and LF everywhere, and `:` and `,`
  * in properties too, so a value can't end the command early or start another one.
@@ -97,7 +110,7 @@ function oneLine(s: string): string {
 function annotations(r: FileResult): string {
   const data = (s: string) => oneLine(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
   const prop = (s: string) => data(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
-  const at = `file=${prop(r.file)}${r.line ? `,line=${r.line}` : ""}`;
+  const at = `file=${prop(inWorkspace(r.file))}${r.line ? `,line=${r.line}` : ""}`;
   const title = `title=${prop(`rws-validate: ${r.recordType ?? "record"}`)}`;
   if (r.readError) return `::error ${at},${title}::${data(`can't check: ${r.readError}`)}\n`;
   return r.errors
