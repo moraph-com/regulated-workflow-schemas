@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.6.2 (2026-12-19)
 
 - `rws-validate --github` names files from the repository's root (`GITHUB_WORKSPACE`), as GitHub resolves annotation
   paths, so annotations land on the right files when a step runs in a subfolder (`working-directory`). The readable
