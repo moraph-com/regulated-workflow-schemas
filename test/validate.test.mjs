@@ -35,7 +35,9 @@ test("detectRecordType handles $schema fragments, odd names and long crafted inp
   const t0 = performance.now();
   assert.equal(detectRecordType({ $schema: crafted }), null);
   assert.equal(detectRecordType({ $schema: crafted.replace(/^/, "x/board-action.schema.json#") }), "board-action");
-  assert.ok(performance.now() - t0 < 100, "a long $schema is classified in well under 100 ms");
+  // The current code takes well under a millisecond here; the old pattern took tens of seconds (175 s at twice this
+  // input on a busy machine). A one-second limit still catches it by far, without failing on a slow or loaded machine.
+  assert.ok(performance.now() - t0 < 1000, "a long $schema is classified in well under a second");
 });
 
 test("validate explains a record it can't classify instead of throwing", () => {
