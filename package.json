@@ -46,6 +46,7 @@
       "types": "./types/index.d.ts"
     },
     "./schemas/*": "./schemas/*",
+    "./bundles/*": "./bundles/*",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -54,6 +55,7 @@
   "files": [
     "dist",
     "schemas",
+    "bundles",
     "types",
     "docs",
     "examples",
@@ -72,10 +74,12 @@
     "test": "npm run build && node --test test/*.test.mjs",
     "types": "node scripts/build-types.mjs",
     "types:check": "node scripts/build-types.mjs --check",
+    "bundles": "node scripts/build-bundles.mjs",
+    "bundles:check": "node scripts/build-bundles.mjs --check",
     "docs": "npm run build && node scripts/build-docs.mjs",
     "docs:check": "node scripts/build-docs.mjs --check",
     "validate:examples": "npm run build && node dist/cli.js examples/*/valid-*.json",
-    "prepublishOnly": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run types:check && npm run docs:check"
+    "prepublishOnly": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run types:check && npm run bundles:check && npm run docs:check"
   },
   "dependencies": {
     "ajv": "^8.17.1",

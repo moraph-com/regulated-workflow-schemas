@@ -1,0 +1,1084 @@
+{
+  "$comment": "Generated from schemas/ by scripts/build-bundles.mjs: the record schema with common.schema.json embedded. Do not edit by hand: run npm run bundles.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/board-action.schema.json",
+  "title": "Board action",
+  "description": "The record of one agenda item taken up by a board, council, commission or committee: the body and meeting, who attended, the motions made, who moved and seconded them, each member's vote, recusals, public comment and the outcome. Motions, thresholds and voting follow the concepts of parliamentary procedure as described in Robert's Rules of Order Newly Revised (RONR); the format records what happened and doesn't require any body to follow RONR, since bylaws, statutes and local rules take precedence. Works for corporate and nonprofit boards and for public bodies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recordType", "schemaVersion", "id", "body", "meeting", "members", "agendaItem", "status"],
+  "properties": {
+    "$schema": {
+      "title": "Schema",
+      "description": "The `$id` of the schema the record follows, so a reader can tell what the record is without guessing. Optional; recordType and schemaVersion say the same thing.",
+      "type": "string",
+      "format": "uri"
+    },
+    "recordType": {
+      "title": "Record type",
+      "description": "Always board-action. Lets a reader (or validate()) tell the format apart from the others in this repository.",
+      "const": "board-action"
+    },
+    "schemaVersion": {
+      "title": "Schema version",
+      "description": "The version of this format the record follows. Each version of the schema accepts only its own version string, so a record never silently passes against a schema it wasn't written for.",
+      "const": "0.1.0"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/identifier",
+      "description": "This record's identifier, unique within the system that created it. One record covers one agenda item, so a meeting with ten items has ten records sharing meeting.id.",
+      "examples": ["cc-2026-06-10-7b"]
+    },
+    "externalIds": {
+      "title": "External identifiers",
+      "description": "Ids for this item in other systems, for example a legislative management system's file number or a board portal's item id.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/externalId" }
+    },
+    "createdAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the record was created." },
+    "updatedAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the record was last changed." },
+    "body": {
+      "title": "Body",
+      "description": "The board, council, commission or committee that acted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/identifier",
+          "description": "Identifier for the body, so records from many meetings can be grouped."
+        },
+        "name": {
+          "title": "Name",
+          "description": "The body's name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "examples": ["Board of Directors", "Planning Commission", "Riverbend City Council"]
+        },
+        "type": {
+          "title": "Body type",
+          "description": "board-of-directors (a corporate or credit union board); board-committee (a committee of a board, such as audit or risk); board-of-trustees (nonprofit, pension or university trustees); city-council; county-board (board of supervisors or commissioners); school-board; planning-commission; authority-board (a public authority, district or agency board); advisory-committee; or other.",
+          "type": "string",
+          "enum": [
+            "board-of-directors",
+            "board-committee",
+            "board-of-trustees",
+            "city-council",
+            "county-board",
+            "school-board",
+            "planning-commission",
+            "authority-board",
+            "advisory-committee",
+            "other"
+          ]
+        },
+        "organization": {
+          "$ref": "common.schema.json#/$defs/organizationRef",
+          "description": "The organization the body governs, for corporate and nonprofit boards."
+        },
+        "jurisdiction": {
+          "$ref": "common.schema.json#/$defs/jurisdiction",
+          "description": "The public body's jurisdiction, if it is one."
+        },
+        "publicBody": {
+          "title": "Public body",
+          "description": "Whether open-meetings (sunshine) law applies to the body. Public bodies have notice, public access and minutes obligations that private boards don't.",
+          "type": "boolean"
+        }
+      }
+    },
+    "meeting": {
+      "title": "Meeting",
+      "description": "The meeting at which the item was taken up.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "scheduledStart"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/identifier",
+          "description": "Identifier for the meeting, shared by every item's record from the same meeting."
+        },
+        "type": {
+          "title": "Meeting type",
+          "description": "regular; special (called for specific business); emergency; annual; closed-session (a meeting or portion closed to the public under a stated legal basis; executive session); or workshop (study session, usually without final action).",
+          "type": "string",
+          "enum": ["regular", "special", "emergency", "annual", "closed-session", "workshop"]
+        },
+        "scheduledStart": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When the meeting was scheduled to start, as noticed."
+        },
+        "calledToOrderAt": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When the presiding officer called the meeting to order."
+        },
+        "adjournedAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the meeting adjourned." },
+        "location": {
+          "title": "Location",
+          "description": "Where the meeting was held, including any remote access details that were made public.",
+          "type": "string",
+          "maxLength": 1000,
+          "examples": ["Council Chambers, 100 Main St, and by video"]
+        },
+        "remoteParticipation": {
+          "title": "Remote participation",
+          "description": "Whether members could take part remotely. Whether remote members count toward quorum and may vote depends on the body's rules and, for public bodies, on law.",
+          "type": "boolean"
+        },
+        "noticePostedAt": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When public notice of the meeting was posted. Open-meetings laws set minimum notice periods, so this is what shows the notice was timely."
+        },
+        "openToPublic": {
+          "title": "Open to the public",
+          "description": "Whether the public could attend the part of the meeting where the item was taken up.",
+          "type": "boolean"
+        },
+        "closedSessionBasis": {
+          "title": "Closed session basis",
+          "description": "The legal basis for closing the meeting to the public, cited as the body cites it, when the item was taken up in closed session.",
+          "type": "string",
+          "maxLength": 500,
+          "examples": ["California Gov. Code 54956.9(d)(1) (existing litigation)"]
+        },
+        "presidingOfficerId": {
+          "$ref": "common.schema.json#/$defs/identifier",
+          "description": "The member id of the presiding officer (chair, mayor, president) for this item."
+        },
+        "quorum": {
+          "title": "Quorum",
+          "description": "Whether enough voting members were present to act. Under RONR and most bylaws and statutes, a body without a quorum can't transact business; the validator flags motions recorded as adopted when present is below required.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required", "present"],
+          "properties": {
+            "required": {
+              "title": "Required",
+              "description": "Voting members needed for a quorum, as set by bylaws, charter or statute (RONR's default for an organization with a defined membership is a majority of the members).",
+              "type": "integer",
+              "minimum": 1
+            },
+            "present": {
+              "title": "Present",
+              "description": "Voting members present when the item was taken up. Can't exceed the voting members listed in members.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "members": {
+      "title": "Members",
+      "description": "Every member of the body for this meeting, voting and non-voting, with their attendance. Motions, votes and recusals refer to members by id so the validator can check them. Leave vacant seats out: votes based on the entire membership count the members listed here.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "title": "Member",
+        "description": "One member of the body.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "voting", "attendance"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/identifier",
+            "description": "Identifier for the member, used by motions, votes and recusals."
+          },
+          "name": {
+            "title": "Name",
+            "description": "The member's name, as it appears in the minutes.",
+            "x-sensitivity": "personal",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "seat": {
+            "title": "Seat",
+            "description": "Office or seat.",
+            "type": "string",
+            "maxLength": 200,
+            "examples": ["Chair", "District 3", "Independent Director"]
+          },
+          "voting": {
+            "title": "Voting member",
+            "description": "Whether the member has a vote (false for ex officio non-voting members, such as a chief executive on a board or a student member on some school boards).",
+            "type": "boolean"
+          },
+          "attendance": {
+            "title": "Attendance",
+            "description": "present; remote (attended by phone or video); absent; excused (absent with the body's leave, which some bodies record differently); or arrived-late (present for this item but not for the whole meeting).",
+            "type": "string",
+            "enum": ["present", "remote", "absent", "excused", "arrived-late"]
+          }
+        }
+      }
+    },
+    "agendaItem": {
+      "title": "Agenda item",
+      "description": "The item the body took up, as published on the agenda.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "title"],
+      "properties": {
+        "number": {
+          "title": "Number",
+          "description": "The item's number on the agenda.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "examples": ["7.b", "4"]
+        },
+        "title": {
+          "title": "Title",
+          "description": "The item's title as published.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "examples": ["Award of contract for Alder Street water main replacement"]
+        },
+        "section": {
+          "title": "Section",
+          "description": "Where the item was on the agenda: consent (routine items adopted together by one motion without debate; any member may ask to remove an item); action; public-hearing; discussion; report (received for information); or closed-session.",
+          "type": "string",
+          "enum": ["consent", "action", "public-hearing", "discussion", "report", "closed-session"]
+        },
+        "summary": {
+          "title": "Summary",
+          "description": "The staff or sponsor summary of the item.",
+          "x-sensitivity": "free-text",
+          "type": "string",
+          "maxLength": 20000
+        },
+        "sponsor": {
+          "$ref": "common.schema.json#/$defs/personRef",
+          "description": "Who brought the item (a member, a department head, a committee)."
+        },
+        "attachmentIds": {
+          "$ref": "common.schema.json#/$defs/attachmentIds",
+          "description": "Ids of the item's files in attachments (staff report, draft resolution, presentation)."
+        },
+        "publicComments": {
+          "title": "Public comments",
+          "description": "Comments from the public on the item, summarized as the minutes would.",
+          "type": "array",
+          "items": {
+            "title": "Public comment",
+            "description": "One comment.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["summary"],
+            "properties": {
+              "speaker": {
+                "title": "Speaker",
+                "description": "The speaker's name as they gave it; leave out when they didn't give one. Public comment is often a public record, but publish names only as your body's practice and law allow.",
+                "x-sensitivity": "personal",
+                "type": "string",
+                "maxLength": 200
+              },
+              "position": {
+                "title": "Position",
+                "description": "support, oppose or neutral.",
+                "type": "string",
+                "enum": ["support", "oppose", "neutral"]
+              },
+              "format": {
+                "title": "Format",
+                "description": "in-person, remote or written.",
+                "type": "string",
+                "enum": ["in-person", "remote", "written"]
+              },
+              "summary": {
+                "title": "Summary",
+                "description": "What the speaker said, in brief.",
+                "x-sensitivity": "free-text",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          }
+        }
+      }
+    },
+    "motions": {
+      "title": "Motions",
+      "description": "Motions made on the item, in the order they were made: the main motion and any secondary motions (amendments, referral, postponement) that applied to it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/motion" }
+    },
+    "recusals": {
+      "title": "Recusals",
+      "description": "Members who stepped aside from the item because of a conflict of interest, and why. A recusal is required or expected by conflict-of-interest law or policy and means the member takes no part. It differs from an abstention, where a member takes part but declines to vote: RONR (45:4) says a member with a direct personal or pecuniary interest not common to other members should not vote, but can't be compelled to abstain.",
+      "type": "array",
+      "items": {
+        "title": "Recusal",
+        "description": "One member's recusal.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["memberId", "reason"],
+        "properties": {
+          "memberId": { "$ref": "common.schema.json#/$defs/identifier", "description": "The member's id in members." },
+          "reason": {
+            "title": "Reason",
+            "description": "financial-interest; family-relationship; employment (the member or a relative works for a party); prior-involvement (for example having acted as an advocate on the matter); appearance-of-conflict; or other.",
+            "type": "string",
+            "enum": [
+              "financial-interest",
+              "family-relationship",
+              "employment",
+              "prior-involvement",
+              "appearance-of-conflict",
+              "other"
+            ]
+          },
+          "detail": {
+            "title": "Detail",
+            "description": "The disclosure, as stated on the record.",
+            "x-sensitivity": "free-text",
+            "type": "string",
+            "maxLength": 4000
+          },
+          "disclosedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "When the conflict was disclosed."
+          },
+          "leftRoom": {
+            "title": "Left the room",
+            "description": "Whether the member left the room during discussion and vote, as some laws and policies require.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "outcome": {
+      "title": "Outcome",
+      "description": "What the body decided on the item, as the minutes and any public summary will state it. The validator checks an approval is backed by an adopted motion.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result"],
+      "properties": {
+        "result": {
+          "title": "Result",
+          "description": "approved; approved-as-amended; denied; continued (to a later meeting, see continuedTo); referred (to a committee or staff); tabled (laid aside); received-and-filed (accepted for information, no action); or no-action.",
+          "type": "string",
+          "enum": [
+            "approved",
+            "approved-as-amended",
+            "denied",
+            "continued",
+            "referred",
+            "tabled",
+            "received-and-filed",
+            "no-action"
+          ]
+        },
+        "actionNumber": {
+          "title": "Action number",
+          "description": "The resolution, ordinance or minute order number assigned to the action.",
+          "type": "string",
+          "maxLength": 100,
+          "examples": ["Resolution 2026-41"]
+        },
+        "effectiveOn": { "$ref": "common.schema.json#/$defs/date", "description": "When the action takes effect." },
+        "continuedTo": {
+          "$ref": "common.schema.json#/$defs/date",
+          "description": "The date the item was continued to, if continued."
+        },
+        "summary": {
+          "title": "Summary",
+          "description": "The decision in plain words, as it will appear in the minutes.",
+          "x-sensitivity": "free-text",
+          "type": "string",
+          "maxLength": 8000
+        }
+      }
+    },
+    "minutes": {
+      "title": "Minutes",
+      "description": "The state of the minutes that record this action. Minutes are the official record once the body approves them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "title": "Status",
+          "description": "draft; approved (by the body, usually at its next meeting); or published.",
+          "type": "string",
+          "enum": ["draft", "approved", "published"]
+        },
+        "approvedAt": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When the body approved the minutes."
+        },
+        "uri": {
+          "title": "Location",
+          "description": "Where the published minutes can be read.",
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "status": {
+      "$ref": "#/$defs/status",
+      "description": "Where the item is: scheduled (on an agenda); in-progress (taken up, not concluded); decided; minutes-approved (the minutes recording the decision are approved); or withdrawn (removed from the agenda). decided and minutes-approved need an outcome."
+    },
+    "statusHistory": {
+      "title": "Status history",
+      "description": "Every status the item has had, oldest first, ending at the current status (the validator checks both).",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/statusChange",
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/$defs/status",
+            "description": "The status the record moved to, one of this format's status values."
+          }
+        }
+      }
+    },
+    "attachments": {
+      "title": "Attachments",
+      "description": "Files that belong to the item: staff reports, draft resolutions, bid tabulations, presentations.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/attachment" }
+    },
+    "auditTrail": {
+      "title": "Audit trail",
+      "description": "Recorded actions on the record, oldest first.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/auditEntry" }
+    },
+    "extensions": {
+      "$ref": "common.schema.json#/$defs/extensions",
+      "description": "Local fields this format doesn't define, namespaced as <namespace>:<field>, for example examplecity:councilDistrict."
+    }
+  },
+  "$defs": {
+    "status": {
+      "title": "Status",
+      "description": "The status values of this format, defined once so status and statusHistory use the same list. Where the item is: scheduled (on an agenda); in-progress (taken up, not concluded); decided; minutes-approved (the minutes recording the decision are approved); or withdrawn (removed from the agenda). decided and minutes-approved need an outcome.",
+      "type": "string",
+      "enum": ["scheduled", "in-progress", "decided", "minutes-approved", "withdrawn"]
+    },
+    "motion": {
+      "title": "Motion",
+      "description": "A motion: who made and seconded it, how it was voted on, the threshold it needed and the result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "text", "movedBy", "result"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/identifier",
+          "description": "Identifier for the motion, unique within the record, so secondary motions can point at it."
+        },
+        "kind": {
+          "title": "Kind",
+          "description": "main (brings business before the body); amend; substitute (an amendment that replaces the whole text); refer (to a committee); postpone (to a set time; postpone indefinitely is other); table (lay on the table); take-from-table; reconsider; rescind (or amend something previously adopted); or other.",
+          "type": "string",
+          "enum": [
+            "main",
+            "amend",
+            "substitute",
+            "refer",
+            "postpone",
+            "table",
+            "take-from-table",
+            "reconsider",
+            "rescind",
+            "other"
+          ]
+        },
+        "text": {
+          "title": "Text",
+          "description": "The motion as stated by the mover or as the chair put the question.",
+          "x-sensitivity": "free-text",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "appliesToMotionId": {
+          "$ref": "common.schema.json#/$defs/identifier",
+          "description": "The motion this one applies to, for amendments, referrals and other secondary motions. Must name another motion in this record."
+        },
+        "movedBy": { "$ref": "common.schema.json#/$defs/identifier", "description": "The member id of the mover." },
+        "secondedBy": {
+          "$ref": "common.schema.json#/$defs/identifier",
+          "description": "The member id of the seconder. Leave out when there was no second or none was needed (RONR's rules for small boards and committees don't require seconds). A member can't second their own motion."
+        },
+        "voteMethod": {
+          "title": "Vote method",
+          "description": "voice; roll-call (each member's vote called and recorded by name); show-of-hands; ballot; electronic; or unanimous-consent (the chair asks if there is any objection and, hearing none, declares the motion adopted; RONR calls this general consent).",
+          "type": "string",
+          "enum": ["voice", "roll-call", "show-of-hands", "ballot", "electronic", "unanimous-consent"]
+        },
+        "threshold": {
+          "title": "Threshold",
+          "description": "The vote needed to adopt, as set by RONR, bylaws or law. majority-of-votes-cast: more yes than no votes (RONR's default majority vote; abstentions don't count). two-thirds-of-votes-cast: yes at least twice no (RONR's two-thirds vote). majority-of-members-present and two-thirds-of-members-present: of the members present, so an abstention has the same effect as a no. majority-of-entire-membership and two-thirds-of-entire-membership: of all members in office, present or not. unanimous: no votes against. other: anything else (describe it in extensions).",
+          "type": "string",
+          "enum": [
+            "majority-of-votes-cast",
+            "two-thirds-of-votes-cast",
+            "majority-of-members-present",
+            "two-thirds-of-members-present",
+            "majority-of-entire-membership",
+            "two-thirds-of-entire-membership",
+            "unanimous",
+            "other"
+          ]
+        },
+        "votes": {
+          "title": "Votes",
+          "description": "Each member's vote. For a roll call, list every voting member, using absent or recused for those who didn't vote, so the record is complete (the validator checks this).",
+          "type": "array",
+          "items": {
+            "title": "Vote",
+            "description": "One member's vote.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["memberId", "vote"],
+            "properties": {
+              "memberId": {
+                "$ref": "common.schema.json#/$defs/identifier",
+                "description": "The member's id in members."
+              },
+              "vote": {
+                "title": "Vote",
+                "description": "yes; no; abstain (present but declined to vote; RONR doesn't count it as a vote cast); absent (not present for this vote); or recused (stepped aside for a conflict; needs a matching entry in recusals).",
+                "type": "string",
+                "enum": ["yes", "no", "abstain", "absent", "recused"]
+              }
+            }
+          }
+        },
+        "tally": {
+          "title": "Tally",
+          "description": "The counted result, as announced. Must match the individual votes when both are given.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["yes", "no"],
+          "properties": {
+            "yes": { "title": "Yes", "description": "Votes in favor.", "type": "integer", "minimum": 0 },
+            "no": { "title": "No", "description": "Votes against.", "type": "integer", "minimum": 0 },
+            "abstain": {
+              "title": "Abstain",
+              "description": "Members who abstained. Counted 0 when left out.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "absent": {
+              "title": "Absent",
+              "description": "Members absent for the vote. Counted 0 when left out.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "recused": {
+              "title": "Recused",
+              "description": "Members recused from the vote. Counted 0 when left out.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "result": {
+          "title": "Result",
+          "description": "adopted; failed (RONR: the motion is lost); withdrawn (by the mover); ruled-out-of-order (by the chair); died-for-lack-of-second; tabled; postponed; or referred. The last three are for a motion disposed of by a secondary motion. The validator checks adopted and failed against the threshold.",
+          "type": "string",
+          "enum": [
+            "adopted",
+            "failed",
+            "withdrawn",
+            "ruled-out-of-order",
+            "died-for-lack-of-second",
+            "tabled",
+            "postponed",
+            "referred"
+          ]
+        },
+        "decidedAt": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When the chair announced the result."
+        }
+      }
+    },
+    "https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/common.schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/common.schema.json",
+      "title": "Common definitions",
+      "description": "Building blocks shared by every record format in this repository: identifiers, dates, codes, people and organizations, money, places, attachments, status history, audit trail and extensions. Each format refers to these with `common.schema.json#/$defs/<name>`, so a person, an amount of money or an attachment looks the same in a vendor review as in a permit, and code written for one works for all. Fields that can hold personal data or free text are marked with the annotation keyword `x-sensitivity` (`personal` or `free-text`), which validators ignore and redaction or export tools can read.",
+      "$defs": {
+        "identifier": {
+          "title": "Identifier",
+          "description": "A stable identifier for a record or for an item inside one (a finding, a motion, an attachment). Letters, digits and . _ : - only, starting with a letter or digit, up to 128 characters, so it is safe in URLs, file names and spreadsheet cells without escaping. Ids inside a record (for example `f1` for a finding) need only be unique within their list, and the validator checks that. Ids of whole records should be unique within the system that issues them; use a UUID or ULID when records from several systems will be combined.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "examples": ["PSI-2026-00871", "f1", "01J9ZQ4V6X3W7N8R5T2Y0KABCD", "3f2b8c1e-5d4a-4f6b-9a7c-2e1d0b9c8a7f"]
+        },
+        "externalId": {
+          "title": "External identifier",
+          "description": "An identifier assigned by another system or registry, kept so a record can be matched to the same thing elsewhere without guessing from names. Use it for registry numbers (a Legal Entity Identifier, a tax id) and for the record's id in a source or destination system.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scheme", "value"],
+          "properties": {
+            "scheme": {
+              "title": "Scheme",
+              "description": "Who assigned the value: a registry (LEI, EIN, DUNS, UEI, company-number, NPI, CCN) or a system's name (for example riverbend-permits). Use the same spelling every time so values can be matched across records. Not validated against a list, because registries differ by country.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "examples": ["LEI", "EIN", "UEI", "NPI", "company-number", "riverbend-permits"]
+            },
+            "value": {
+              "title": "Value",
+              "description": "The identifier exactly as the scheme writes it, including any punctuation (for example 12-3456789 for an EIN).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "examples": ["5493001KJTIIGC8Y1R12", "12-3456789"]
+            }
+          }
+        },
+        "date": {
+          "title": "Date",
+          "description": "A calendar date with no time of day (RFC 3339 full-date, YYYY-MM-DD), for things that happen on a day rather than at an instant: due dates, expiry dates, effective dates. A date has no time zone; where the zone matters (a statutory deadline), the format says which zone the date is in.",
+          "type": "string",
+          "format": "date",
+          "examples": ["2026-03-04"]
+        },
+        "dateTime": {
+          "title": "Date and time",
+          "description": "An instant (RFC 3339 date-time) with its UTC offset, so systems in different time zones agree on when something happened. Write local time with its offset (2026-06-10T19:41:00-07:00) or UTC with Z; both name the same instant. A time without an offset is rejected because it is ambiguous.",
+          "type": "string",
+          "format": "date-time",
+          "examples": ["2026-03-04T15:20:00Z", "2026-06-10T19:41:00-07:00"]
+        },
+        "countryCode": {
+          "title": "Country code",
+          "description": "ISO 3166-1 alpha-2 country code in upper case, for example US, GB, DE or IN. Codes are used instead of names so records sort, filter and compare across languages. The pattern checks the shape only; it doesn't reject unassigned codes.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "examples": ["US", "GB", "IE"]
+        },
+        "subdivisionCode": {
+          "title": "Subdivision code",
+          "description": "ISO 3166-2 subdivision code: the country code, a hyphen, and the subdivision's 1 to 3 letter or digit code, for example US-CA (California), GB-ENG (England) or CA-ON (Ontario). The pattern checks the shape only.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$",
+          "examples": ["US-OR", "GB-ENG", "CA-ON"]
+        },
+        "currencyCode": {
+          "title": "Currency code",
+          "description": "ISO 4217 alphabetic currency code in upper case, for example USD, EUR or GBP.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "examples": ["USD", "EUR", "GBP"]
+        },
+        "money": {
+          "title": "Money",
+          "description": "An amount of money in a stated currency. The amount is a decimal string, not a JSON number, because many JSON parsers read numbers as binary floating point, which can't represent 0.10 exactly and silently changes amounts like 1412.60. Keep money as a string end to end and convert with a decimal library.",
+          "type": "object",
+          "examples": [
+            { "currency": "USD", "amount": "1412.60" },
+            { "currency": "GBP", "amount": "45.00" }
+          ],
+          "additionalProperties": false,
+          "required": ["currency", "amount"],
+          "properties": {
+            "currency": { "$ref": "#/$defs/currencyCode", "description": "The currency the amount is in (ISO 4217)." },
+            "amount": {
+              "title": "Amount",
+              "description": "The amount in the currency's major unit (dollars, not cents), as a decimal string: an optional minus sign, digits with no leading zeros, and an optional fractional part. No thousands separators, plus signs or exponents. Negative amounts are for refunds and credits. Write as many decimal places as the source system holds; this format doesn't round.",
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "examples": ["1250.00", "-15.5", "0"]
+            }
+          }
+        },
+        "email": {
+          "title": "Email address",
+          "description": "An email address (RFC 5321 form). Addresses with non-ASCII characters in the local part are not accepted by this format.",
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "examples": ["clerk@city.example"]
+        },
+        "personRef": {
+          "title": "Person",
+          "description": "A person acting in a role on the record: an approver, a reviewer, an inspector, a contact. Only `name` is required, and the rest is optional on purpose: give what readers of the record need and no more, because every field here is personal data that travels wherever the record goes. `name` is one string so names from any culture fit without being split into given and family names.",
+          "x-sensitivity": "personal",
+          "type": "object",
+          "examples": [{ "name": "Morgan Example", "title": "Chief Risk Officer" }],
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "description": "The person's id in the system the reference comes from (an HR system, a directory, a member roster), so the same person can be matched across records without relying on the spelling of their name."
+            },
+            "name": {
+              "title": "Name",
+              "description": "The person's name as it should appear on the record, in the order and script the person uses. A role description (Building Official, Charge nurse) is acceptable where the record shouldn't name an individual.",
+              "x-sensitivity": "personal",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "examples": ["Morgan Example", "Building Official"]
+            },
+            "title": {
+              "title": "Title",
+              "description": "Job title or position, for example Chief Risk Officer or Plans Examiner. Often more useful to a later reader than the name, because people change jobs.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["Chief Risk Officer", "Plans Examiner II"]
+            },
+            "organization": {
+              "title": "Organization",
+              "description": "The name of the organization the person acts for, when it isn't obvious from the record (for example an outside engineer on a permit).",
+              "type": "string",
+              "maxLength": 200
+            },
+            "email": {
+              "$ref": "#/$defs/email",
+              "description": "Work email address, when readers need to contact the person.",
+              "x-sensitivity": "personal"
+            },
+            "phone": {
+              "title": "Phone",
+              "description": "Work phone number, ideally in E.164 international form (+ then country code and number, no spaces), which every phone system can dial. Free text is accepted because extensions and local formats are common.",
+              "x-sensitivity": "personal",
+              "type": "string",
+              "maxLength": 40,
+              "examples": ["+15555550123"]
+            }
+          }
+        },
+        "organizationRef": {
+          "title": "Organization",
+          "description": "An organization: a company, agency, facility operator, contractor or other legal entity. `name` is what people read; `identifiers` are what systems match on.",
+          "type": "object",
+          "examples": [
+            {
+              "name": "Ledgerline Payroll (fictional)",
+              "identifiers": [{ "scheme": "EIN", "value": "00-0000000" }],
+              "country": "US"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "description": "The organization's id in the system the reference comes from (a vendor master, a contractor registry)."
+            },
+            "name": {
+              "title": "Name",
+              "description": "The name the organization is known by and trades under. Use legalName as well when the registered name differs.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "legalName": {
+              "title": "Legal name",
+              "description": "The registered legal name, when it differs from the name (for example Ledgerline Payroll Services, Inc. for Ledgerline Payroll). Contracts and registry lookups use this name.",
+              "type": "string",
+              "maxLength": 300
+            },
+            "identifiers": {
+              "title": "Identifiers",
+              "description": "Registry identifiers for the organization, such as a Legal Entity Identifier (LEI), US Employer Identification Number (EIN), Unique Entity ID (UEI, used in US federal awards), DUNS number or national company number. Prefer an LEI where one exists: it is global and its reference data is public.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/externalId" }
+            },
+            "country": {
+              "$ref": "#/$defs/countryCode",
+              "description": "The country where the organization is established or registered."
+            },
+            "website": {
+              "title": "Website",
+              "description": "The organization's public website, as an absolute URI including https://.",
+              "type": "string",
+              "format": "uri",
+              "examples": ["https://ledgerline.example"]
+            }
+          }
+        },
+        "address": {
+          "title": "Postal address",
+          "description": "A postal address that works in any country: free-text street lines plus optional locality, region and postal code, and a required country. Countries order and name address parts differently, so this format doesn't split house numbers or street names. When a record is about a person's home, remember that the address is personal data.",
+          "type": "object",
+          "examples": [
+            {
+              "lines": ["118 Alder Way"],
+              "locality": "Riverbend",
+              "region": "OR",
+              "postalCode": "97000",
+              "country": "US"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["lines", "country"],
+          "properties": {
+            "lines": {
+              "title": "Street lines",
+              "description": "The street part of the address, one line per entry, in the order the local postal service expects (most specific first in most countries). Include building, unit, street and any district line here.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "locality": {
+              "title": "Locality",
+              "description": "City, town or village.",
+              "type": "string",
+              "maxLength": 100,
+              "examples": ["Riverbend"]
+            },
+            "region": {
+              "title": "Region",
+              "description": "State, province, county or prefecture as written locally (OR, Ontario, Kent). Use the jurisdiction's subdivision code where you need a code.",
+              "type": "string",
+              "maxLength": 100,
+              "examples": ["OR", "Ontario"]
+            },
+            "postalCode": {
+              "title": "Postal code",
+              "description": "ZIP or postal code as written locally, including any space or hyphen.",
+              "type": "string",
+              "maxLength": 20,
+              "examples": ["97000", "ZZ1 1ZZ"]
+            },
+            "country": { "$ref": "#/$defs/countryCode", "description": "The country of the address." }
+          }
+        },
+        "geoPoint": {
+          "title": "Geographic point",
+          "description": "A point on the earth in WGS 84 latitude and longitude, decimal degrees (the system GPS and web maps use). Give at least five decimal places (about one metre) when the point locates a site.",
+          "type": "object",
+          "examples": [{ "latitude": 44.05207, "longitude": -123.08675 }],
+          "additionalProperties": false,
+          "required": ["latitude", "longitude"],
+          "properties": {
+            "latitude": {
+              "title": "Latitude",
+              "description": "Degrees north (positive) or south (negative) of the equator, -90 to 90.",
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "title": "Longitude",
+              "description": "Degrees east (positive) or west (negative) of the prime meridian, -180 to 180.",
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "jurisdiction": {
+          "title": "Jurisdiction",
+          "description": "Where a rule applies or an authority acts: a country, optionally narrowed to an ISO 3166-2 subdivision and a named locality, and the agency or body that acts. Used for the permitting authority, a public body's jurisdiction and a facility's regulator.",
+          "type": "object",
+          "examples": [
+            {
+              "country": "US",
+              "subdivision": "US-OR",
+              "locality": "City of Riverbend",
+              "authority": "Development Services Department"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["country"],
+          "properties": {
+            "country": { "$ref": "#/$defs/countryCode", "description": "The country." },
+            "subdivision": {
+              "$ref": "#/$defs/subdivisionCode",
+              "description": "The state, province or other ISO 3166-2 subdivision, when the rules or the authority are subnational."
+            },
+            "locality": {
+              "title": "Locality",
+              "description": "The city, county, borough or district, as the authority itself writes its name.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["City of Riverbend", "Example Borough Council"]
+            },
+            "authority": {
+              "title": "Authority",
+              "description": "The agency, department or body that exercises the jurisdiction.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["Department of Building Safety", "State Department of Health"]
+            }
+          }
+        },
+        "attachment": {
+          "title": "Attachment",
+          "description": "A file that belongs to the record: a report, a plan set, a staff report, a photograph. The record carries the file's SHA-256 digest rather than the file itself, so anyone holding a copy can confirm it is byte for byte the file the record refers to, and the record stays small. Other parts of the record point at attachments by id (the validator checks those ids exist).",
+          "type": "object",
+          "examples": [
+            {
+              "id": "doc-plans",
+              "title": "Architectural plans, revision 2",
+              "mediaType": "application/pdf",
+              "sha256": "f4282100b56efa34e5c7870445b86b4f3408a83f29cbcd92868dc8f03173a234",
+              "classification": "public"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["id", "title", "mediaType", "sha256"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "description": "Identifier for the attachment, unique within the record's attachments, used by documents, assessments and agenda items to point at it."
+            },
+            "title": {
+              "title": "Title",
+              "description": "What the file is, in a few words a reader will recognize.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "examples": ["Structural calculations", "SOC 2 Type 2 report, 2025"]
+            },
+            "mediaType": {
+              "title": "Media type",
+              "description": "The file's IANA media type (MIME type), so readers know how to open it.",
+              "type": "string",
+              "pattern": "^[a-z]+/[A-Za-z0-9.+-]+$",
+              "examples": [
+                "application/pdf",
+                "image/jpeg",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              ]
+            },
+            "sha256": {
+              "title": "SHA-256",
+              "description": "The SHA-256 digest of the file's exact bytes, as 64 lower-case hexadecimal characters (what `sha256sum` or `shasum -a 256` prints). Any change to the file, even re-saving it, changes the digest.",
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "examples": ["09b9cbec08e1b19ce93e661fd2e6dbda13be9d71ab0b408374db9cf6dadc9648"]
+            },
+            "byteSize": {
+              "title": "Size in bytes",
+              "description": "The file's size in bytes. Optional; useful for checking a transfer before computing the digest.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "uri": {
+              "title": "Location",
+              "description": "Where an authorized reader can fetch the file, as an absolute URI. Records often travel further than their files should: don't put pre-signed or token-bearing links (that grant access by themselves) in records shared outside the organization.",
+              "type": "string",
+              "format": "uri"
+            },
+            "classification": {
+              "title": "Classification",
+              "description": "How widely the file may be shared. public: may be published (a staff report, issued plans). internal: staff of the organization only. confidential: named roles only (a vendor's SOC report under NDA). restricted: the most sensitive (security test results, anything with health information). Organizations map their own labels onto these four.",
+              "type": "string",
+              "enum": ["public", "internal", "confidential", "restricted"]
+            },
+            "addedAt": { "$ref": "#/$defs/dateTime", "description": "When the file was added to the record." }
+          }
+        },
+        "attachmentIds": {
+          "title": "Attachment ids",
+          "description": "Ids of entries in the record's attachments, each listed once. The validator checks each id exists.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "statusChange": {
+          "title": "Status change",
+          "description": "One change of the record's status: the new status, when, who made it and why. Each format lists its own status values and limits this field to them.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "at"],
+          "properties": {
+            "status": {
+              "title": "Status",
+              "description": "The status the record moved to.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "at": { "$ref": "#/$defs/dateTime", "description": "When the status changed." },
+            "by": {
+              "$ref": "#/$defs/personRef",
+              "description": "Who changed the status. Leave out where naming the person would break a promise of anonymity (see patient-safety-incident)."
+            },
+            "reason": {
+              "title": "Reason",
+              "description": "Why the status changed, in a sentence, especially for changes a reader wouldn't expect (a reopened review, a withdrawn item).",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        },
+        "auditEntry": {
+          "title": "Audit entry",
+          "description": "One recorded action on the record: who did what, when, and to which field. Systems append entries and never rewrite them, so the trail shows how the record came to say what it says. The audit trail records actions; the status history records only status changes.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "actor", "action"],
+          "properties": {
+            "at": { "$ref": "#/$defs/dateTime", "description": "When the action happened." },
+            "actor": {
+              "$ref": "#/$defs/personRef",
+              "description": "Who acted: a person, or a system account named as a person reference (for example name: Nightly import)."
+            },
+            "action": {
+              "title": "Action",
+              "description": "What happened, as a short lower-case verb phrase. Use the same vocabulary across records so trails can be filtered; created, field-changed, attachment-added, approved, exported and viewed cover most systems.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "examples": ["created", "field-changed", "approved", "exported"]
+            },
+            "field": {
+              "title": "Field",
+              "description": "JSON Pointer (RFC 6901) to the field that changed, when one did.",
+              "type": "string",
+              "maxLength": 300,
+              "examples": ["/decision/outcome", "/findings/0/status"]
+            },
+            "from": {
+              "title": "Previous value",
+              "description": "The previous value, as text. Leave out for sensitive fields (narratives, personal data), so the trail doesn't keep a copy of what was deliberately removed.",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "to": {
+              "title": "New value",
+              "description": "The new value, as text. Leave out for sensitive fields.",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "note": {
+              "title": "Note",
+              "description": "Free-text context for the action, such as why a value was corrected.",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "system": {
+              "title": "System",
+              "description": "The application that recorded the action, so entries merged from several systems can be traced.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["GRC platform", "Permit portal"]
+            }
+          }
+        },
+        "extensions": {
+          "title": "Extensions",
+          "description": "Fields this format doesn't define, for local needs: a cost center, a council district, an internal risk score. Every key is namespaced as <namespace>:<field>, where the namespace is lower-case letters, digits and hyphens chosen by the organization (often its domain name without the dot), so extensions from different organizations never collide. Values may be any JSON. Readers that don't recognize a key must ignore it. If several organizations need the same extension, propose it as a field.",
+          "type": "object",
+          "examples": [{ "examplecity:councilDistrict": "3", "examplebank:costCenter": "HR-210" }],
+          "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]{0,40}:[A-Za-z0-9_.-]{1,80}$" }
+        }
+      }
+    }
+  }
+}

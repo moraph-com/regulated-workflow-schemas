@@ -1,0 +1,1179 @@
+{
+  "$comment": "Generated from schemas/ by scripts/build-bundles.mjs: the record schema with common.schema.json embedded. Do not edit by hand: run npm run bundles.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/permit-application.schema.json",
+  "title": "Permit application",
+  "description": "One application for a building, trade, land-use, right-of-way or other local-government permit, followed from submission through intake, plan review by discipline and cycle, fees, the statutory review clock, the decision and inspections. Fields that correspond to the Building and Land Development Specification (BLDS), an open data specification for publishing permit data, are mapped in the docs, so a jurisdiction can publish BLDS data from these records. The format follows common local-government practice; it doesn't encode any jurisdiction's code or deadlines.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recordType", "schemaVersion", "id", "jurisdiction", "permitType", "applicant", "site", "status"],
+  "properties": {
+    "$schema": {
+      "title": "Schema",
+      "description": "The `$id` of the schema the record follows, so a reader can tell what the record is without guessing. Optional; recordType and schemaVersion say the same thing.",
+      "type": "string",
+      "format": "uri"
+    },
+    "recordType": {
+      "title": "Record type",
+      "description": "Always permit-application. Lets a reader (or validate()) tell the format apart from the others in this repository.",
+      "const": "permit-application"
+    },
+    "schemaVersion": {
+      "title": "Schema version",
+      "description": "The version of this format the record follows. Each version of the schema accepts only its own version string, so a record never silently passes against a schema it wasn't written for.",
+      "const": "0.1.0"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/identifier",
+      "description": "This application's identifier, unique within the system that created it. Often the application or case number; the permit number, once issued, is decision.permitNumber (they may be the same).",
+      "examples": ["BLD-2026-004417"]
+    },
+    "externalIds": {
+      "title": "External identifiers",
+      "description": "Ids for this application in other systems, such as the jurisdiction's permitting system when the record comes from a contractor's or applicant's software, or a state or regional portal.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/externalId" }
+    },
+    "createdAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the record was created." },
+    "updatedAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the record was last changed." },
+    "jurisdiction": {
+      "$ref": "common.schema.json#/$defs/jurisdiction",
+      "description": "The jurisdiction whose permit is sought, and the department that issues it."
+    },
+    "permitType": {
+      "title": "Permit type",
+      "description": "What kind of permit is sought.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category"],
+      "properties": {
+        "category": {
+          "title": "Category",
+          "description": "The broad kind of permit: building; demolition; electrical; mechanical; plumbing; fire (fire alarm, sprinkler, fire code operational permits); grading (grading, excavation, stormwater); right-of-way (street use, driveway, skip or dumpster, utility work in the street); sign; zoning (zoning clearance, variance); land-use (subdivision, site plan, conditional use); environmental; special-event; or other. The first several match BLDS PermitTypeMapped values (Building, Demolition, Electrical, Mechanical, Plumbing, Grading); BLDS's Roof, Fence and Pool/Spa are building permits here, with the specific type in subtype.",
+          "type": "string",
+          "enum": [
+            "building",
+            "demolition",
+            "electrical",
+            "mechanical",
+            "plumbing",
+            "fire",
+            "grading",
+            "right-of-way",
+            "sign",
+            "zoning",
+            "land-use",
+            "environmental",
+            "special-event",
+            "other"
+          ]
+        },
+        "subtype": {
+          "title": "Subtype",
+          "description": "The jurisdiction's own name for the permit type, as it appears on the application and the permit. This is BLDS PermitType or PermitTypeDesc.",
+          "type": "string",
+          "maxLength": 200,
+          "examples": ["Residential Addition", "Skip on the highway", "Roof Replacement"]
+        },
+        "workClass": {
+          "title": "Work class",
+          "description": "What the work does to the structure: new (new construction); addition; alteration (remodel or tenant improvement); repair (including replacement in kind); demolition; change-of-use (a new occupancy for an existing building); or other. For BLDS WorkClassMapped, new maps to New and the others to Existing.",
+          "type": "string",
+          "enum": ["new", "addition", "alteration", "repair", "demolition", "change-of-use", "other"]
+        },
+        "residential": {
+          "title": "Residential",
+          "description": "Whether the work is to a residential building (true) or not (false). Jurisdictions draw this line differently; BLDS PermitClassMapped uses Residential for single-family and duplex only and puts multifamily with commercial, so check the building type before mapping.",
+          "type": "boolean"
+        }
+      }
+    },
+    "description": {
+      "title": "Description of work",
+      "description": "What the applicant proposes to do, in the applicant's or the jurisdiction's words. This is what appears on the permit and in published permit data (BLDS Description), so write it to be read by the public.",
+      "x-sensitivity": "free-text",
+      "type": "string",
+      "maxLength": 8000,
+      "examples": ["Single-story 420 sq ft rear addition with new bathroom; relocate water heater."]
+    },
+    "valuation": {
+      "$ref": "common.schema.json#/$defs/money",
+      "description": "The declared value of the work (BLDS EstProjectCost). Many jurisdictions compute fees from it."
+    },
+    "applicant": {
+      "$ref": "#/$defs/party",
+      "description": "Who is applying. Give their role too, since the applicant may be the owner, the contractor or an agent."
+    },
+    "parties": {
+      "title": "Other parties",
+      "description": "Owners, contractors, design professionals, agents and tenants on the application besides the applicant.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/party" }
+    },
+    "site": {
+      "title": "Site",
+      "description": "Where the work will happen. Give at least one of a parcel number, an address or coordinates; right-of-way work often has an address or coordinates but no parcel.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["parcelNumber"] }, { "required": ["address"] }, { "required": ["location"] }],
+      "properties": {
+        "parcelNumber": {
+          "title": "Parcel number",
+          "description": "The identifier of the land parcel used for tax assessment: the assessor's parcel number (APN), parcel identification number (PIN), tax id or equivalent (BLDS PIN). Written as the assessor writes it.",
+          "type": "string",
+          "maxLength": 100,
+          "examples": ["12-34-56-000-0100"]
+        },
+        "address": {
+          "$ref": "common.schema.json#/$defs/address",
+          "description": "The site's street address (BLDS OriginalAddress1, OriginalCity, OriginalState, OriginalZip)."
+        },
+        "location": {
+          "$ref": "common.schema.json#/$defs/geoPoint",
+          "description": "The site's coordinates (BLDS Latitude and Longitude), for mapping and for sites without an address."
+        },
+        "zoning": {
+          "title": "Zoning",
+          "description": "The parcel's zoning designation, as the jurisdiction writes it.",
+          "type": "string",
+          "maxLength": 100,
+          "examples": ["R-1", "C-2"]
+        },
+        "floodZone": {
+          "title": "Flood zone",
+          "description": "The flood hazard zone, if the site is mapped, as shown on the flood map (in the US, the FEMA Flood Insurance Rate Map zone).",
+          "type": "string",
+          "maxLength": 50,
+          "examples": ["AE", "X"]
+        },
+        "historicDistrict": {
+          "title": "Historic district",
+          "description": "Whether the site is in a designated historic district, which usually adds a historic preservation review.",
+          "type": "boolean"
+        }
+      }
+    },
+    "building": {
+      "title": "Building",
+      "description": "Facts about the building or structure, for building permits. Leave out for permits that don't involve a building.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "occupancyGroup": {
+          "title": "Occupancy group",
+          "description": "The building code occupancy classification, as the adopted code writes it (in the International Building Code, for example R-3 for one- and two-family dwellings or B for business).",
+          "type": "string",
+          "maxLength": 20,
+          "examples": ["R-3", "B", "A-2"]
+        },
+        "constructionType": {
+          "title": "Construction type",
+          "description": "The building code construction type, as the adopted code writes it.",
+          "type": "string",
+          "maxLength": 20,
+          "examples": ["V-B", "II-A"]
+        },
+        "stories": {
+          "title": "Stories",
+          "description": "Number of stories above grade plane after the work.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "dwellingUnits": {
+          "title": "Dwelling units",
+          "description": "Net dwelling units added by the work: positive when units are added, negative when removed, 0 when unchanged. BLDS HousingUnits is the total units in the building, which is a different number.",
+          "type": "integer"
+        },
+        "area": {
+          "title": "Area",
+          "description": "Floor area affected by the work, with its unit. BLDS TotalSqFt is in square feet; convert square metres before publishing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit"],
+          "properties": {
+            "value": { "title": "Value", "description": "The area, in unit.", "type": "number", "minimum": 0 },
+            "unit": {
+              "title": "Unit",
+              "description": "sq-ft (square feet) or sq-m (square metres).",
+              "type": "string",
+              "enum": ["sq-ft", "sq-m"]
+            }
+          }
+        }
+      }
+    },
+    "submittedAt": {
+      "$ref": "common.schema.json#/$defs/dateTime",
+      "description": "When the application was submitted (BLDS AppliedDate is the date part, in the jurisdiction's time zone)."
+    },
+    "documents": {
+      "title": "Submitted documents",
+      "description": "Plans and documents submitted with the application. Each points at a file in attachments; a resubmitted plan set is a new entry with a new revision.",
+      "type": "array",
+      "items": {
+        "title": "Submitted document",
+        "description": "One submitted document.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["attachmentId", "kind"],
+        "properties": {
+          "attachmentId": {
+            "$ref": "common.schema.json#/$defs/identifier",
+            "description": "The id of the file in the record's attachments. The validator checks it exists."
+          },
+          "kind": {
+            "title": "Kind",
+            "description": "site-plan; architectural-plans; structural-calculations; energy-compliance (energy code forms or calculations); mechanical-electrical-plumbing-plans; survey; photographs; owner-authorization (owner's consent for an agent or contractor to apply); contractor-license; insurance-certificate; environmental-review; or other.",
+            "type": "string",
+            "enum": [
+              "site-plan",
+              "architectural-plans",
+              "structural-calculations",
+              "energy-compliance",
+              "mechanical-electrical-plumbing-plans",
+              "survey",
+              "photographs",
+              "owner-authorization",
+              "contractor-license",
+              "insurance-certificate",
+              "environmental-review",
+              "other"
+            ]
+          },
+          "revision": {
+            "title": "Revision",
+            "description": "Revision number or label, as written on the plans.",
+            "type": "string",
+            "maxLength": 50,
+            "examples": ["2", "Rev B"]
+          },
+          "submittedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "When this revision was submitted."
+          }
+        }
+      }
+    },
+    "fees": {
+      "title": "Fees",
+      "description": "Fees assessed on the application, one line per fee. BLDS Fee is a single total; sum the lines when publishing.",
+      "type": "array",
+      "items": {
+        "title": "Fee",
+        "description": "One fee line.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "amount", "status"],
+        "properties": {
+          "code": {
+            "title": "Code",
+            "description": "The jurisdiction's fee code from its fee schedule.",
+            "type": "string",
+            "maxLength": 50,
+            "examples": ["BP-RES"]
+          },
+          "description": {
+            "title": "Description",
+            "description": "What the fee is for.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "examples": ["Building permit fee", "Plan review fee"]
+          },
+          "amount": {
+            "$ref": "common.schema.json#/$defs/money",
+            "description": "The fee amount. Use a negative amount for a credit line."
+          },
+          "status": {
+            "title": "Status",
+            "description": "assessed (calculated, not yet billed); invoiced; paid; waived; or refunded.",
+            "type": "string",
+            "enum": ["assessed", "invoiced", "paid", "waived", "refunded"]
+          },
+          "paidAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the fee was paid." },
+          "receipt": {
+            "title": "Receipt",
+            "description": "The receipt or payment transaction reference.",
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      }
+    },
+    "reviews": {
+      "title": "Plan reviews",
+      "description": "Plan reviews by each discipline, one entry per discipline per review cycle, so the record shows how many rounds of corrections each discipline required.",
+      "type": "array",
+      "items": {
+        "title": "Plan review",
+        "description": "One discipline's review in one cycle.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["discipline", "cycle"],
+        "properties": {
+          "discipline": {
+            "title": "Discipline",
+            "description": "The reviewing discipline: zoning; building; structural; fire; electrical; mechanical; plumbing; civil-engineering; environmental; health (environmental health, food service); historic-preservation; transportation; utilities; or other.",
+            "type": "string",
+            "enum": [
+              "zoning",
+              "building",
+              "structural",
+              "fire",
+              "electrical",
+              "mechanical",
+              "plumbing",
+              "civil-engineering",
+              "environmental",
+              "health",
+              "historic-preservation",
+              "transportation",
+              "utilities",
+              "other"
+            ]
+          },
+          "cycle": {
+            "title": "Cycle",
+            "description": "The review cycle, starting at 1. Each resubmission in response to corrections starts a new cycle.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "reviewer": {
+            "$ref": "common.schema.json#/$defs/personRef",
+            "description": "Who reviewed (a plans examiner, planner or engineer)."
+          },
+          "startedAt": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the review started." },
+          "completedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "When it was completed. Must not be before startedAt."
+          },
+          "outcome": {
+            "title": "Outcome",
+            "description": "approved; approved-with-conditions; corrections-required (the applicant must revise and resubmit); denied; or not-applicable (the discipline found nothing to review).",
+            "type": "string",
+            "enum": ["approved", "approved-with-conditions", "corrections-required", "denied", "not-applicable"]
+          },
+          "comments": {
+            "title": "Comments",
+            "description": "Review comments the applicant must address.",
+            "type": "array",
+            "items": {
+              "title": "Comment",
+              "description": "One review comment.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text"],
+              "properties": {
+                "text": {
+                  "title": "Text",
+                  "description": "The comment, as written to the applicant.",
+                  "x-sensitivity": "free-text",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                "sheet": {
+                  "title": "Sheet",
+                  "description": "The plan sheet the comment refers to.",
+                  "type": "string",
+                  "maxLength": 50,
+                  "examples": ["A2.1", "S1.1"]
+                },
+                "codeSection": {
+                  "title": "Code section",
+                  "description": "The code section cited, as the adopted code numbers it.",
+                  "type": "string",
+                  "maxLength": 100,
+                  "examples": ["R602.7"]
+                },
+                "resolved": {
+                  "title": "Resolved",
+                  "description": "Whether the comment has been resolved in a later submission.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statutoryClock": {
+      "title": "Statutory review clock",
+      "description": "The time limit a law, ordinance or policy sets for deciding the application, and the state of the clock. Many jurisdictions have such limits (and some deem a permit approved if the limit passes), with different rules for when the clock starts, which days count and what pauses it. The record states the basis and the counting it applied; it does not compute deadlines. startedAt and pauses are instants with a UTC offset; days are counted in timeZone's calendar, and dueOn is a date in that zone.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["basis", "days", "dayType"],
+      "properties": {
+        "basis": {
+          "title": "Basis",
+          "description": "The law, ordinance or policy that sets the deadline, cited as the jurisdiction cites it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "examples": ["Riverbend Municipal Code 15.04.120"]
+        },
+        "days": {
+          "title": "Days allowed",
+          "description": "Days allowed for the decision under the basis.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "dayType": {
+          "title": "Day type",
+          "description": "Whether the days are calendar or business days.",
+          "type": "string",
+          "enum": ["calendar", "business"]
+        },
+        "timeZone": {
+          "title": "Time zone",
+          "description": "The IANA time zone whose calendar the jurisdiction counts days in. dueOn is a date in this zone, so every system computes the same day for a deadline near midnight. Required whenever dueOn is given.",
+          "type": "string",
+          "pattern": "^(UTC|[A-Z][A-Za-z_]+(/[A-Za-z0-9_+-]+){1,2})$",
+          "examples": ["America/Los_Angeles", "America/Chicago", "Europe/London"]
+        },
+        "startedAt": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When the clock started (often when the application was deemed complete, not when it was submitted)."
+        },
+        "dueOn": {
+          "$ref": "common.schema.json#/$defs/date",
+          "description": "The date, in timeZone, by which the decision is due under the basis, after pauses."
+        },
+        "pauses": {
+          "title": "Pauses",
+          "description": "Periods when the clock stopped, for example while waiting for the applicant to respond to corrections.",
+          "type": "array",
+          "items": {
+            "title": "Pause",
+            "description": "One period when the clock stopped.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "reason"],
+            "properties": {
+              "from": { "$ref": "common.schema.json#/$defs/dateTime", "description": "When the pause began." },
+              "to": {
+                "$ref": "common.schema.json#/$defs/dateTime",
+                "description": "When the pause ended; leave out while it continues. Must not be before from."
+              },
+              "reason": {
+                "title": "Reason",
+                "description": "awaiting-applicant (corrections or information requested); fees-outstanding; applicant-request (the applicant asked for more time); third-party-review (an outside agency's review that the basis allows to pause the clock); or other.",
+                "type": "string",
+                "enum": ["awaiting-applicant", "fees-outstanding", "applicant-request", "third-party-review", "other"]
+              }
+            }
+          }
+        },
+        "consequenceIfMissed": {
+          "title": "Consequence if missed",
+          "description": "What the basis says happens when the deadline passes: deemed-approved; fee-refund; escalation (to a supervisor or another body); none; or unspecified (the basis doesn't say, or nobody has checked).",
+          "type": "string",
+          "enum": ["deemed-approved", "fee-refund", "escalation", "none", "unspecified"]
+        }
+      },
+      "dependentRequired": { "dueOn": ["timeZone"] }
+    },
+    "inspections": {
+      "title": "Inspections",
+      "description": "Inspections of the permitted work, one entry per inspection visit (a failed inspection followed by a re-inspection is two entries).",
+      "type": "array",
+      "items": {
+        "title": "Inspection",
+        "description": "One inspection.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "result"],
+        "properties": {
+          "type": {
+            "title": "Type",
+            "description": "The inspection, as the jurisdiction names it on the permit card.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "examples": ["Footing", "Framing", "Final Electrical"]
+          },
+          "requestedFor": {
+            "$ref": "common.schema.json#/$defs/date",
+            "description": "The date the inspection was requested for."
+          },
+          "scheduledFor": {
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "When the inspection is scheduled."
+          },
+          "inspector": { "$ref": "common.schema.json#/$defs/personRef", "description": "Who inspected." },
+          "result": {
+            "title": "Result",
+            "description": "scheduled (not yet done); passed; failed (correction and re-inspection needed); partial (part of the work approved); cancelled; or no-access (the inspector couldn't get to the work).",
+            "type": "string",
+            "enum": ["scheduled", "passed", "failed", "partial", "cancelled", "no-access"]
+          },
+          "completedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "When the inspection was done."
+          },
+          "notes": {
+            "title": "Notes",
+            "description": "The inspector's notes and any corrections required.",
+            "x-sensitivity": "free-text",
+            "type": "string",
+            "maxLength": 8000
+          }
+        }
+      }
+    },
+    "decision": {
+      "title": "Decision",
+      "description": "The jurisdiction's decision on the application. An issued permit's number, conditions and expiry are here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "decidedAt"],
+      "properties": {
+        "outcome": {
+          "title": "Outcome",
+          "description": "issued (the permit is issued; permitNumber is required); approved (approved but not yet issued, for example while fees are unpaid); denied; withdrawn (by the applicant); expired (the application lapsed, or the issued permit expired before final); or revoked.",
+          "type": "string",
+          "enum": ["issued", "approved", "denied", "withdrawn", "expired", "revoked"]
+        },
+        "decidedAt": {
+          "$ref": "common.schema.json#/$defs/dateTime",
+          "description": "When the decision was made. For an issued permit, BLDS IssuedDate is the date part in the jurisdiction's time zone."
+        },
+        "decidedBy": {
+          "$ref": "common.schema.json#/$defs/personRef",
+          "description": "Who decided, usually by title (Building Official, Planning Director)."
+        },
+        "permitNumber": {
+          "title": "Permit number",
+          "description": "The number of the issued permit (BLDS PermitNum). Required when the outcome is issued.",
+          "type": "string",
+          "maxLength": 100,
+          "examples": ["B26-04417"]
+        },
+        "conditions": {
+          "title": "Conditions",
+          "description": "Conditions of approval, each as stated on the permit.",
+          "type": "array",
+          "items": {
+            "description": "One condition.",
+            "x-sensitivity": "free-text",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "reasons": {
+          "title": "Reasons",
+          "description": "Reasons for a denial or revocation, as given to the applicant. Usually needed for an appeal.",
+          "x-sensitivity": "free-text",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "expiresOn": {
+          "$ref": "common.schema.json#/$defs/date",
+          "description": "When the permit (or the approval) expires if work doesn't start or progress (BLDS ExpiresDate). Must not be before the decision."
+        },
+        "appealDeadline": {
+          "$ref": "common.schema.json#/$defs/date",
+          "description": "The last day to file an appeal of the decision."
+        }
+      },
+      "if": { "properties": { "outcome": { "const": "issued" } } },
+      "then": { "required": ["permitNumber"] }
+    },
+    "status": {
+      "$ref": "#/$defs/status",
+      "description": "Where the application is: draft (not yet submitted); submitted; intake-review (checking completeness); incomplete (the applicant must supply more); in-review (plan review); corrections-required; approved; issued; under-inspection; finaled (all inspections passed and the permit closed); denied; withdrawn; expired; or revoked. The docs map these to BLDS StatusCurrentMapped."
+    },
+    "statusHistory": {
+      "title": "Status history",
+      "description": "Every status the application has had, oldest first, ending at the current status (the validator checks both). BLDS CompletedDate is the date of the finaled entry.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/statusChange",
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/$defs/status",
+            "description": "The status the record moved to, one of this format's status values."
+          }
+        }
+      }
+    },
+    "attachments": {
+      "title": "Attachments",
+      "description": "Files that belong to the application: plans, calculations, photographs, letters. Plans submitted to a public agency are often public records, but may still contain personal data or security-sensitive details; set classification accordingly.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/attachment" }
+    },
+    "auditTrail": {
+      "title": "Audit trail",
+      "description": "Recorded actions on the application, oldest first.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/auditEntry" }
+    },
+    "extensions": {
+      "$ref": "common.schema.json#/$defs/extensions",
+      "description": "Local fields this format doesn't define, namespaced as <namespace>:<field>, for example examplecity:councilDistrict."
+    }
+  },
+  "$defs": {
+    "status": {
+      "title": "Status",
+      "description": "The status values of this format, defined once so status and statusHistory use the same list. Where the application is: draft (not yet submitted); submitted; intake-review (checking completeness); incomplete (the applicant must supply more); in-review (plan review); corrections-required; approved; issued; under-inspection; finaled (all inspections passed and the permit closed); denied; withdrawn; expired; or revoked. The docs map these to BLDS StatusCurrentMapped.",
+      "type": "string",
+      "enum": [
+        "draft",
+        "submitted",
+        "intake-review",
+        "incomplete",
+        "in-review",
+        "corrections-required",
+        "approved",
+        "issued",
+        "under-inspection",
+        "finaled",
+        "denied",
+        "withdrawn",
+        "expired",
+        "revoked"
+      ]
+    },
+    "party": {
+      "title": "Party",
+      "description": "A person or organization on the application, in a role. Give a person, an organization, or both (a named contact at a firm). Names and mailing addresses of individuals, such as homeowners, are personal data even where permit records are public.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "anyOf": [{ "required": ["person"] }, { "required": ["organization"] }],
+      "properties": {
+        "role": {
+          "title": "Role",
+          "description": "owner (the property owner); applicant (where the applicant has no other role); contractor; architect; engineer; agent (a permit expediter or other representative); tenant; or other.",
+          "type": "string",
+          "enum": ["owner", "applicant", "contractor", "architect", "engineer", "agent", "tenant", "other"]
+        },
+        "person": { "$ref": "common.schema.json#/$defs/personRef", "description": "The person." },
+        "organization": {
+          "$ref": "common.schema.json#/$defs/organizationRef",
+          "description": "The organization (BLDS ContractorCompanyName, for a contractor)."
+        },
+        "mailingAddress": {
+          "$ref": "common.schema.json#/$defs/address",
+          "description": "Where to send notices to the party, when it differs from the site.",
+          "x-sensitivity": "personal"
+        },
+        "license": {
+          "title": "License",
+          "description": "A professional or contractor license the party holds, which many jurisdictions verify before issuing a permit.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["number"],
+          "properties": {
+            "number": {
+              "title": "Number",
+              "description": "The license number (BLDS ContractorLicNum, for a contractor).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "examples": ["CCB-000000"]
+            },
+            "type": {
+              "title": "Type",
+              "description": "The license class.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["General Building Contractor", "Professional Engineer"]
+            },
+            "issuer": {
+              "title": "Issuer",
+              "description": "The licensing board or agency (BLDS ContractorStateLic records the licensing state).",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["State contractor board"]
+            },
+            "expiresOn": { "$ref": "common.schema.json#/$defs/date", "description": "When the license expires." }
+          }
+        }
+      }
+    },
+    "https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/common.schema.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/common.schema.json",
+      "title": "Common definitions",
+      "description": "Building blocks shared by every record format in this repository: identifiers, dates, codes, people and organizations, money, places, attachments, status history, audit trail and extensions. Each format refers to these with `common.schema.json#/$defs/<name>`, so a person, an amount of money or an attachment looks the same in a vendor review as in a permit, and code written for one works for all. Fields that can hold personal data or free text are marked with the annotation keyword `x-sensitivity` (`personal` or `free-text`), which validators ignore and redaction or export tools can read.",
+      "$defs": {
+        "identifier": {
+          "title": "Identifier",
+          "description": "A stable identifier for a record or for an item inside one (a finding, a motion, an attachment). Letters, digits and . _ : - only, starting with a letter or digit, up to 128 characters, so it is safe in URLs, file names and spreadsheet cells without escaping. Ids inside a record (for example `f1` for a finding) need only be unique within their list, and the validator checks that. Ids of whole records should be unique within the system that issues them; use a UUID or ULID when records from several systems will be combined.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+          "examples": ["PSI-2026-00871", "f1", "01J9ZQ4V6X3W7N8R5T2Y0KABCD", "3f2b8c1e-5d4a-4f6b-9a7c-2e1d0b9c8a7f"]
+        },
+        "externalId": {
+          "title": "External identifier",
+          "description": "An identifier assigned by another system or registry, kept so a record can be matched to the same thing elsewhere without guessing from names. Use it for registry numbers (a Legal Entity Identifier, a tax id) and for the record's id in a source or destination system.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scheme", "value"],
+          "properties": {
+            "scheme": {
+              "title": "Scheme",
+              "description": "Who assigned the value: a registry (LEI, EIN, DUNS, UEI, company-number, NPI, CCN) or a system's name (for example riverbend-permits). Use the same spelling every time so values can be matched across records. Not validated against a list, because registries differ by country.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "examples": ["LEI", "EIN", "UEI", "NPI", "company-number", "riverbend-permits"]
+            },
+            "value": {
+              "title": "Value",
+              "description": "The identifier exactly as the scheme writes it, including any punctuation (for example 12-3456789 for an EIN).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "examples": ["5493001KJTIIGC8Y1R12", "12-3456789"]
+            }
+          }
+        },
+        "date": {
+          "title": "Date",
+          "description": "A calendar date with no time of day (RFC 3339 full-date, YYYY-MM-DD), for things that happen on a day rather than at an instant: due dates, expiry dates, effective dates. A date has no time zone; where the zone matters (a statutory deadline), the format says which zone the date is in.",
+          "type": "string",
+          "format": "date",
+          "examples": ["2026-03-04"]
+        },
+        "dateTime": {
+          "title": "Date and time",
+          "description": "An instant (RFC 3339 date-time) with its UTC offset, so systems in different time zones agree on when something happened. Write local time with its offset (2026-06-10T19:41:00-07:00) or UTC with Z; both name the same instant. A time without an offset is rejected because it is ambiguous.",
+          "type": "string",
+          "format": "date-time",
+          "examples": ["2026-03-04T15:20:00Z", "2026-06-10T19:41:00-07:00"]
+        },
+        "countryCode": {
+          "title": "Country code",
+          "description": "ISO 3166-1 alpha-2 country code in upper case, for example US, GB, DE or IN. Codes are used instead of names so records sort, filter and compare across languages. The pattern checks the shape only; it doesn't reject unassigned codes.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "examples": ["US", "GB", "IE"]
+        },
+        "subdivisionCode": {
+          "title": "Subdivision code",
+          "description": "ISO 3166-2 subdivision code: the country code, a hyphen, and the subdivision's 1 to 3 letter or digit code, for example US-CA (California), GB-ENG (England) or CA-ON (Ontario). The pattern checks the shape only.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$",
+          "examples": ["US-OR", "GB-ENG", "CA-ON"]
+        },
+        "currencyCode": {
+          "title": "Currency code",
+          "description": "ISO 4217 alphabetic currency code in upper case, for example USD, EUR or GBP.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "examples": ["USD", "EUR", "GBP"]
+        },
+        "money": {
+          "title": "Money",
+          "description": "An amount of money in a stated currency. The amount is a decimal string, not a JSON number, because many JSON parsers read numbers as binary floating point, which can't represent 0.10 exactly and silently changes amounts like 1412.60. Keep money as a string end to end and convert with a decimal library.",
+          "type": "object",
+          "examples": [
+            { "currency": "USD", "amount": "1412.60" },
+            { "currency": "GBP", "amount": "45.00" }
+          ],
+          "additionalProperties": false,
+          "required": ["currency", "amount"],
+          "properties": {
+            "currency": { "$ref": "#/$defs/currencyCode", "description": "The currency the amount is in (ISO 4217)." },
+            "amount": {
+              "title": "Amount",
+              "description": "The amount in the currency's major unit (dollars, not cents), as a decimal string: an optional minus sign, digits with no leading zeros, and an optional fractional part. No thousands separators, plus signs or exponents. Negative amounts are for refunds and credits. Write as many decimal places as the source system holds; this format doesn't round.",
+              "type": "string",
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+              "examples": ["1250.00", "-15.5", "0"]
+            }
+          }
+        },
+        "email": {
+          "title": "Email address",
+          "description": "An email address (RFC 5321 form). Addresses with non-ASCII characters in the local part are not accepted by this format.",
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "examples": ["clerk@city.example"]
+        },
+        "personRef": {
+          "title": "Person",
+          "description": "A person acting in a role on the record: an approver, a reviewer, an inspector, a contact. Only `name` is required, and the rest is optional on purpose: give what readers of the record need and no more, because every field here is personal data that travels wherever the record goes. `name` is one string so names from any culture fit without being split into given and family names.",
+          "x-sensitivity": "personal",
+          "type": "object",
+          "examples": [{ "name": "Morgan Example", "title": "Chief Risk Officer" }],
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "description": "The person's id in the system the reference comes from (an HR system, a directory, a member roster), so the same person can be matched across records without relying on the spelling of their name."
+            },
+            "name": {
+              "title": "Name",
+              "description": "The person's name as it should appear on the record, in the order and script the person uses. A role description (Building Official, Charge nurse) is acceptable where the record shouldn't name an individual.",
+              "x-sensitivity": "personal",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "examples": ["Morgan Example", "Building Official"]
+            },
+            "title": {
+              "title": "Title",
+              "description": "Job title or position, for example Chief Risk Officer or Plans Examiner. Often more useful to a later reader than the name, because people change jobs.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["Chief Risk Officer", "Plans Examiner II"]
+            },
+            "organization": {
+              "title": "Organization",
+              "description": "The name of the organization the person acts for, when it isn't obvious from the record (for example an outside engineer on a permit).",
+              "type": "string",
+              "maxLength": 200
+            },
+            "email": {
+              "$ref": "#/$defs/email",
+              "description": "Work email address, when readers need to contact the person.",
+              "x-sensitivity": "personal"
+            },
+            "phone": {
+              "title": "Phone",
+              "description": "Work phone number, ideally in E.164 international form (+ then country code and number, no spaces), which every phone system can dial. Free text is accepted because extensions and local formats are common.",
+              "x-sensitivity": "personal",
+              "type": "string",
+              "maxLength": 40,
+              "examples": ["+15555550123"]
+            }
+          }
+        },
+        "organizationRef": {
+          "title": "Organization",
+          "description": "An organization: a company, agency, facility operator, contractor or other legal entity. `name` is what people read; `identifiers` are what systems match on.",
+          "type": "object",
+          "examples": [
+            {
+              "name": "Ledgerline Payroll (fictional)",
+              "identifiers": [{ "scheme": "EIN", "value": "00-0000000" }],
+              "country": "US"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "description": "The organization's id in the system the reference comes from (a vendor master, a contractor registry)."
+            },
+            "name": {
+              "title": "Name",
+              "description": "The name the organization is known by and trades under. Use legalName as well when the registered name differs.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "legalName": {
+              "title": "Legal name",
+              "description": "The registered legal name, when it differs from the name (for example Ledgerline Payroll Services, Inc. for Ledgerline Payroll). Contracts and registry lookups use this name.",
+              "type": "string",
+              "maxLength": 300
+            },
+            "identifiers": {
+              "title": "Identifiers",
+              "description": "Registry identifiers for the organization, such as a Legal Entity Identifier (LEI), US Employer Identification Number (EIN), Unique Entity ID (UEI, used in US federal awards), DUNS number or national company number. Prefer an LEI where one exists: it is global and its reference data is public.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/externalId" }
+            },
+            "country": {
+              "$ref": "#/$defs/countryCode",
+              "description": "The country where the organization is established or registered."
+            },
+            "website": {
+              "title": "Website",
+              "description": "The organization's public website, as an absolute URI including https://.",
+              "type": "string",
+              "format": "uri",
+              "examples": ["https://ledgerline.example"]
+            }
+          }
+        },
+        "address": {
+          "title": "Postal address",
+          "description": "A postal address that works in any country: free-text street lines plus optional locality, region and postal code, and a required country. Countries order and name address parts differently, so this format doesn't split house numbers or street names. When a record is about a person's home, remember that the address is personal data.",
+          "type": "object",
+          "examples": [
+            {
+              "lines": ["118 Alder Way"],
+              "locality": "Riverbend",
+              "region": "OR",
+              "postalCode": "97000",
+              "country": "US"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["lines", "country"],
+          "properties": {
+            "lines": {
+              "title": "Street lines",
+              "description": "The street part of the address, one line per entry, in the order the local postal service expects (most specific first in most countries). Include building, unit, street and any district line here.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "locality": {
+              "title": "Locality",
+              "description": "City, town or village.",
+              "type": "string",
+              "maxLength": 100,
+              "examples": ["Riverbend"]
+            },
+            "region": {
+              "title": "Region",
+              "description": "State, province, county or prefecture as written locally (OR, Ontario, Kent). Use the jurisdiction's subdivision code where you need a code.",
+              "type": "string",
+              "maxLength": 100,
+              "examples": ["OR", "Ontario"]
+            },
+            "postalCode": {
+              "title": "Postal code",
+              "description": "ZIP or postal code as written locally, including any space or hyphen.",
+              "type": "string",
+              "maxLength": 20,
+              "examples": ["97000", "ZZ1 1ZZ"]
+            },
+            "country": { "$ref": "#/$defs/countryCode", "description": "The country of the address." }
+          }
+        },
+        "geoPoint": {
+          "title": "Geographic point",
+          "description": "A point on the earth in WGS 84 latitude and longitude, decimal degrees (the system GPS and web maps use). Give at least five decimal places (about one metre) when the point locates a site.",
+          "type": "object",
+          "examples": [{ "latitude": 44.05207, "longitude": -123.08675 }],
+          "additionalProperties": false,
+          "required": ["latitude", "longitude"],
+          "properties": {
+            "latitude": {
+              "title": "Latitude",
+              "description": "Degrees north (positive) or south (negative) of the equator, -90 to 90.",
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "title": "Longitude",
+              "description": "Degrees east (positive) or west (negative) of the prime meridian, -180 to 180.",
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "jurisdiction": {
+          "title": "Jurisdiction",
+          "description": "Where a rule applies or an authority acts: a country, optionally narrowed to an ISO 3166-2 subdivision and a named locality, and the agency or body that acts. Used for the permitting authority, a public body's jurisdiction and a facility's regulator.",
+          "type": "object",
+          "examples": [
+            {
+              "country": "US",
+              "subdivision": "US-OR",
+              "locality": "City of Riverbend",
+              "authority": "Development Services Department"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["country"],
+          "properties": {
+            "country": { "$ref": "#/$defs/countryCode", "description": "The country." },
+            "subdivision": {
+              "$ref": "#/$defs/subdivisionCode",
+              "description": "The state, province or other ISO 3166-2 subdivision, when the rules or the authority are subnational."
+            },
+            "locality": {
+              "title": "Locality",
+              "description": "The city, county, borough or district, as the authority itself writes its name.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["City of Riverbend", "Example Borough Council"]
+            },
+            "authority": {
+              "title": "Authority",
+              "description": "The agency, department or body that exercises the jurisdiction.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["Department of Building Safety", "State Department of Health"]
+            }
+          }
+        },
+        "attachment": {
+          "title": "Attachment",
+          "description": "A file that belongs to the record: a report, a plan set, a staff report, a photograph. The record carries the file's SHA-256 digest rather than the file itself, so anyone holding a copy can confirm it is byte for byte the file the record refers to, and the record stays small. Other parts of the record point at attachments by id (the validator checks those ids exist).",
+          "type": "object",
+          "examples": [
+            {
+              "id": "doc-plans",
+              "title": "Architectural plans, revision 2",
+              "mediaType": "application/pdf",
+              "sha256": "f4282100b56efa34e5c7870445b86b4f3408a83f29cbcd92868dc8f03173a234",
+              "classification": "public"
+            }
+          ],
+          "additionalProperties": false,
+          "required": ["id", "title", "mediaType", "sha256"],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "description": "Identifier for the attachment, unique within the record's attachments, used by documents, assessments and agenda items to point at it."
+            },
+            "title": {
+              "title": "Title",
+              "description": "What the file is, in a few words a reader will recognize.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "examples": ["Structural calculations", "SOC 2 Type 2 report, 2025"]
+            },
+            "mediaType": {
+              "title": "Media type",
+              "description": "The file's IANA media type (MIME type), so readers know how to open it.",
+              "type": "string",
+              "pattern": "^[a-z]+/[A-Za-z0-9.+-]+$",
+              "examples": [
+                "application/pdf",
+                "image/jpeg",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              ]
+            },
+            "sha256": {
+              "title": "SHA-256",
+              "description": "The SHA-256 digest of the file's exact bytes, as 64 lower-case hexadecimal characters (what `sha256sum` or `shasum -a 256` prints). Any change to the file, even re-saving it, changes the digest.",
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "examples": ["09b9cbec08e1b19ce93e661fd2e6dbda13be9d71ab0b408374db9cf6dadc9648"]
+            },
+            "byteSize": {
+              "title": "Size in bytes",
+              "description": "The file's size in bytes. Optional; useful for checking a transfer before computing the digest.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "uri": {
+              "title": "Location",
+              "description": "Where an authorized reader can fetch the file, as an absolute URI. Records often travel further than their files should: don't put pre-signed or token-bearing links (that grant access by themselves) in records shared outside the organization.",
+              "type": "string",
+              "format": "uri"
+            },
+            "classification": {
+              "title": "Classification",
+              "description": "How widely the file may be shared. public: may be published (a staff report, issued plans). internal: staff of the organization only. confidential: named roles only (a vendor's SOC report under NDA). restricted: the most sensitive (security test results, anything with health information). Organizations map their own labels onto these four.",
+              "type": "string",
+              "enum": ["public", "internal", "confidential", "restricted"]
+            },
+            "addedAt": { "$ref": "#/$defs/dateTime", "description": "When the file was added to the record." }
+          }
+        },
+        "attachmentIds": {
+          "title": "Attachment ids",
+          "description": "Ids of entries in the record's attachments, each listed once. The validator checks each id exists.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "statusChange": {
+          "title": "Status change",
+          "description": "One change of the record's status: the new status, when, who made it and why. Each format lists its own status values and limits this field to them.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "at"],
+          "properties": {
+            "status": {
+              "title": "Status",
+              "description": "The status the record moved to.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "at": { "$ref": "#/$defs/dateTime", "description": "When the status changed." },
+            "by": {
+              "$ref": "#/$defs/personRef",
+              "description": "Who changed the status. Leave out where naming the person would break a promise of anonymity (see patient-safety-incident)."
+            },
+            "reason": {
+              "title": "Reason",
+              "description": "Why the status changed, in a sentence, especially for changes a reader wouldn't expect (a reopened review, a withdrawn item).",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        },
+        "auditEntry": {
+          "title": "Audit entry",
+          "description": "One recorded action on the record: who did what, when, and to which field. Systems append entries and never rewrite them, so the trail shows how the record came to say what it says. The audit trail records actions; the status history records only status changes.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "actor", "action"],
+          "properties": {
+            "at": { "$ref": "#/$defs/dateTime", "description": "When the action happened." },
+            "actor": {
+              "$ref": "#/$defs/personRef",
+              "description": "Who acted: a person, or a system account named as a person reference (for example name: Nightly import)."
+            },
+            "action": {
+              "title": "Action",
+              "description": "What happened, as a short lower-case verb phrase. Use the same vocabulary across records so trails can be filtered; created, field-changed, attachment-added, approved, exported and viewed cover most systems.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "examples": ["created", "field-changed", "approved", "exported"]
+            },
+            "field": {
+              "title": "Field",
+              "description": "JSON Pointer (RFC 6901) to the field that changed, when one did.",
+              "type": "string",
+              "maxLength": 300,
+              "examples": ["/decision/outcome", "/findings/0/status"]
+            },
+            "from": {
+              "title": "Previous value",
+              "description": "The previous value, as text. Leave out for sensitive fields (narratives, personal data), so the trail doesn't keep a copy of what was deliberately removed.",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "to": {
+              "title": "New value",
+              "description": "The new value, as text. Leave out for sensitive fields.",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "note": {
+              "title": "Note",
+              "description": "Free-text context for the action, such as why a value was corrected.",
+              "x-sensitivity": "free-text",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "system": {
+              "title": "System",
+              "description": "The application that recorded the action, so entries merged from several systems can be traced.",
+              "type": "string",
+              "maxLength": 200,
+              "examples": ["GRC platform", "Permit portal"]
+            }
+          }
+        },
+        "extensions": {
+          "title": "Extensions",
+          "description": "Fields this format doesn't define, for local needs: a cost center, a council district, an internal risk score. Every key is namespaced as <namespace>:<field>, where the namespace is lower-case letters, digits and hyphens chosen by the organization (often its domain name without the dot), so extensions from different organizations never collide. Values may be any JSON. Readers that don't recognize a key must ignore it. If several organizations need the same extension, propose it as a field.",
+          "type": "object",
+          "examples": [{ "examplecity:councilDistrict": "3", "examplebank:costCenter": "HR-210" }],
+          "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]{0,40}:[A-Za-z0-9_.-]{1,80}$" }
+        }
+      }
+    }
+  }
+}

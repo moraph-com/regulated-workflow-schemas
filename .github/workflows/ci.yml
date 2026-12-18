@@ -34,6 +34,8 @@ jobs:
       - run: npm test
       - name: Types are up to date
         run: npm run types:check
+      - name: Bundles are up to date
+        run: npm run bundles:check
       - name: Docs are up to date
         run: npm run docs:check
       - name: Examples validate from the command line

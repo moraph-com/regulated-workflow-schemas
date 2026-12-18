@@ -40,7 +40,7 @@ so we can agree on the shape before you write it. Good proposals:
 1. Edit the schema in `schemas/`.
 2. Add or update examples in `examples/<format>/`: `valid-*.json` must pass; each `invalid-*.json` needs an
    `invalid-*.expect.json` with the reason and the exact list of errors it must produce (`source`, `keyword`, `path`).
-3. Run `npm run types && npm run docs` and commit the regenerated `types/` and `docs/`.
+3. Run `npm run types && npm run bundles && npm run docs` and commit the regenerated `types/`, `bundles/` and `docs/`.
 4. Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` (or `npm run format` to fix).
 5. Bump the schema's `schemaVersion` (and its `$id` tag at release time) and add a line to `CHANGELOG.md`.
 
