@@ -76,6 +76,7 @@
     "types:check": "node scripts/build-types.mjs --check",
     "bundles": "node scripts/build-bundles.mjs",
     "bundles:check": "node scripts/build-bundles.mjs --check",
+    "test:python": "python3 -I test/python/check_bundles.py",
     "docs": "npm run build && node scripts/build-docs.mjs",
     "docs:check": "node scripts/build-docs.mjs --check",
     "validate:examples": "npm run build && node dist/cli.js examples/*/valid-*.json",

@@ -89,7 +89,8 @@ bundles/      One self-contained schema per format, common.schema.json embedded 
 src/          Validator library (index, rules, schemas, ajv entry point), the rws-validate CLI and its JSON Lines reader
 scripts/      Build scripts for precompiled validators, types, bundles and docs, and the Markdown escaping they share
 examples/     Fictional valid and invalid records per format, with expected errors
-test/         node:test suites: schemas, validator, examples, CLI, docs/types sync, bundles, running without eval, Markdown escaping
+test/         node:test suites: schemas, validator, examples, CLI, docs/types sync, bundles, running without eval, Markdown
+              escaping; and test/python, the bundles in Python's jsonschema (npm run test:python, CI)
 .github/      CI workflow, Dependabot config, issue forms and PR template
 ```
 
@@ -148,7 +149,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules and the review check
 
 Nothing is deployed: this repository ships a package and schema files.
 
-- CI (`.github/workflows/ci.yml`) runs on Node 22, 24 and 26: `npm ci`, lint, format check, typecheck, tests, the types, bundles and docs sync checks, a check of every valid example with the built CLI, and `npm pack --dry-run`. On pull requests a second job rejects commits whose messages carry AI co-author or "Generated with" lines.
+- CI (`.github/workflows/ci.yml`) runs on Node 22, 24 and 26: `npm ci`, lint, format check, typecheck, tests, the types, bundles and docs sync checks, the bundles in Python (jsonschema, once per run), a check of every valid example with the built CLI, and `npm pack --dry-run`. On pull requests a second job rejects commits whose messages carry AI co-author or "Generated with" lines.
 - Releases are tagged `vX.Y.Z` on GitHub; each schema's `$id` points at the tag where that version was published (see [Versioning](#versioning)). `prepublishOnly` runs lint, format check, typecheck, tests and the sync checks.
 - The package is not on npm yet; publishing is tracked in [#10](https://github.com/moraph-com/regulated-workflow-schemas/issues/10).
 
