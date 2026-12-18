@@ -23,9 +23,9 @@ cross-field rules JSON Schema can't express, a command-line checker and TypeScri
 
 Maintained by [Moraph](https://www.moraph.com). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-> **Status: first public draft.** Package 0.4.0; every schema is at 0.1.0. The formats may still change before 1.0. See [Versioning](#versioning).
+> **Status: first public draft.** Package 0.5.0; every schema is at 0.1.0. The formats may still change before 1.0. See [Versioning](#versioning).
 
-The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.4.0](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.4.0) (2026-12-18); see [CHANGELOG.md](CHANGELOG.md).
+The formats are published by Fusion Center Labs, the open-source work of the [Moraph Fusion Center](https://www.moraph.com/fusioncenter), Moraph's engineering unit. The current release is [v0.5.0](https://github.com/moraph-com/regulated-workflow-schemas/releases/tag/v0.5.0) (2026-12-19); see [CHANGELOG.md](CHANGELOG.md).
 
 ### Why open formats
 
@@ -300,6 +300,27 @@ npx rws-validate --github records/*.json     # in GitHub Actions: problems show 
 | `--json`          | Print an array of results, one per record, for other tools      |
 | `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped       |
 | `--github`        | Also print GitHub Actions error annotations (not with `--json`) |
+
+To check records in a GitHub repository on every pull request, with each problem shown on its file:
+
+```yaml
+# .github/workflows/records.yml
+name: Records
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Installs from a release tag on GitHub (the package isn't on npm yet) and builds it.
+      - run: npm install --no-save github:moraph-com/regulated-workflow-schemas#v0.5.0
+      - run: npx rws-validate --github records/*.json
+```
 
 Exit code 0 means every file is valid, 1 that at least one isn't, and 2 a usage error or a file that couldn't be read
 or isn't JSON. With `--jsonl`, each record is reported with its line number (`export.jsonl:3`), a line that isn't JSON

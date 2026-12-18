@@ -3,11 +3,16 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.5.0 (2026-12-19)
+
+Adds `rws-validate --github`, with a ready-to-copy GitHub Actions workflow in the README. No schema changed: every
+format is still at 0.1.0.
 
 - `rws-validate --github` also prints GitHub Actions error annotations (`::error file=...,line=...::...`), so in a
   workflow each problem shows on its file in the pull request. Values are escaped as GitHub requires; with `--jsonl`
   each annotation names its line. It can't be combined with `--json`.
+- The README has a ready-to-copy GitHub Actions workflow that installs this release from GitHub and checks
+  `records/*.json` on every pull request.
 
 ## 0.4.0 (2026-12-18)
 
