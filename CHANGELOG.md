@@ -3,7 +3,10 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.3.0 (2026-12-18)
+
+Adds `bundles/`, one self-contained schema per format. No schema changed: every format is still at 0.1.0, and its `$id`
+still names the v0.1.0 tag.
 
 - `bundles/`: one self-contained schema per format, the record schema with `common.schema.json` embedded as JSON
   Schema 2020-12 defines bundling, so a validator in any language loads a single file. Each accepts exactly what its
