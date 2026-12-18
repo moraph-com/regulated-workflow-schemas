@@ -52,8 +52,10 @@ All example data must be fictional. Don't paste real records, even redacted ones
 - `scripts/build-generated.mjs`: bundles the schemas into `src/generated/` and precompiles them into standalone
   validators, so the library needs neither file access nor `eval` at run time.
 - `src/index.ts` (`validate`, error messages), `src/rules.ts` (cross-field rules), `src/schemas.ts`, `src/ajv.ts`
-  (`createAjv`, a separate entry point), `src/cli.ts` (`rws-validate`).
-- `scripts/build-types.mjs` and `scripts/build-docs.mjs`: generate `types/` and `docs/` from the schemas.
+  (`createAjv`, a separate entry point), `src/cli.ts` (`rws-validate`), `src/jsonl.ts` (its streaming JSON Lines
+  reader).
+- `scripts/build-types.mjs`, `scripts/build-bundles.mjs` and `scripts/build-docs.mjs`: generate `types/`, `bundles/`
+  and `docs/` from the schemas.
 - `test/`: Node's built-in test runner; `npm test` builds first.
 
 ## Dependencies

@@ -86,10 +86,10 @@ schemas/      The JSON Schemas: four record formats and common.schema.json
 docs/         Field-by-field documentation, generated from the schemas (npm run docs)
 types/        TypeScript types, generated from the schemas (npm run types)
 bundles/      One self-contained schema per format, common.schema.json embedded (npm run bundles)
-src/          Validator library (index, rules, schemas, ajv entry point) and the rws-validate CLI
-scripts/      Build scripts for precompiled validators, types and docs
+src/          Validator library (index, rules, schemas, ajv entry point), the rws-validate CLI and its JSON Lines reader
+scripts/      Build scripts for precompiled validators, types, bundles and docs, and the Markdown escaping they share
 examples/     Fictional valid and invalid records per format, with expected errors
-test/         node:test suites: schemas, validator, examples, CLI, docs/types sync and Markdown escaping
+test/         node:test suites: schemas, validator, examples, CLI, docs/types sync, bundles, running without eval, Markdown escaping
 .github/      CI workflow, Dependabot config, issue forms and PR template
 ```
 
@@ -148,9 +148,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules and the review check
 
 Nothing is deployed: this repository ships a package and schema files.
 
-- CI (`.github/workflows/ci.yml`) runs on Node 22, 24 and 26: `npm ci`, lint, format check, typecheck, tests, the types and docs sync checks, a check of every valid example with the built CLI, and `npm pack --dry-run`. On pull requests a second job rejects commits whose messages carry AI co-author or "Generated with" lines.
+- CI (`.github/workflows/ci.yml`) runs on Node 22, 24 and 26: `npm ci`, lint, format check, typecheck, tests, the types, bundles and docs sync checks, a check of every valid example with the built CLI, and `npm pack --dry-run`. On pull requests a second job rejects commits whose messages carry AI co-author or "Generated with" lines.
 - Releases are tagged `vX.Y.Z` on GitHub; each schema's `$id` points at the tag where that version was published (see [Versioning](#versioning)). `prepublishOnly` runs lint, format check, typecheck, tests and the sync checks.
-- The package is not on npm yet; publishing is tracked in [#10](https://github.com/moraph-com/regulated-workflow-schemas/issues/10) and the [v0.2.0 milestone](https://github.com/moraph-com/regulated-workflow-schemas/milestone/1).
+- The package is not on npm yet; publishing is tracked in [#10](https://github.com/moraph-com/regulated-workflow-schemas/issues/10).
 
 ## Project management
 
@@ -195,17 +195,17 @@ The schemas are plain JSON Schema 2020-12. There are two ways to load one into a
   schemas refer to common with the relative reference `common.schema.json#/$defs/...`, which resolves against their
   `$id`.
 
-Use bundles for every format or plain schemas for every format, and don't mix the two in one validator: a bundle
-shares its record schema's `$id`, and also carries `common.schema.json`'s, so loading a bundle beside plain schemas
-makes some validators refuse the second copy (Ajv and @hyperjump/json-schema do). Loading all four bundles together
-is fine. Each `$id` is the raw GitHub URL of the
+Use bundles for every format or plain schemas for every format, and don't mix the two in one validator. A bundle
+shares its record schema's `$id`, so a bundle and the same format's plain schema can't both be loaded (Ajv and
+@hyperjump/json-schema both refuse). A bundle also carries `common.schema.json`'s `$id`, so Ajv refuses
+`common.schema.json` added after a bundle. Loading all four bundles together is fine. Each `$id` is the raw GitHub URL of the
 schema file at the release tag where that version was published, for example:
 
 ```
 https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/board-action.schema.json
 ```
 
-Those URLs resolve once the release is tagged. Load the files locally rather than fetching them at run time. For
+The v0.1.0 URLs resolve now. Still, load the files locally rather than fetching them at run time. For
 example, in Python with [`jsonschema`](https://python-jsonschema.readthedocs.io), installed with its format checkers
 (`pip install "jsonschema[format-nongpl]"`). Without them, `FORMAT_CHECKER` silently skips `date-time`, `uri` and
 similar formats, so a record with `"createdAt": "not a date"` passes:
