@@ -3,7 +3,9 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.4.0 (2026-12-18)
+
+Adds `isValid()`, a type guard for TypeScript. No schema changed: every format is still at 0.1.0.
 
 - `isValid(record, recordType)`: the same checks as `validate()` (JSON Schema and cross-field rules) as a true/false
   answer. In TypeScript it is a type guard, so a valid record is narrowed to its format's type (`BoardAction`, ...)
