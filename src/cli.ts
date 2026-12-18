@@ -76,12 +76,26 @@ function readText(file: string): string {
 }
 
 /**
+ * A file name, field name or message on one line, with control characters shown as escapes (`\n`, `\u001b`). A record
+ * controls its field names, and they appear in error messages: a raw newline there could start a line of its own, which
+ * GitHub Actions would run as a workflow command (forged annotations, `::stop-commands::`), and an escape sequence could
+ * rewrite the terminal.
+ */
+function oneLine(s: string): string {
+  // eslint-disable-next-line no-control-regex
+  return s.replace(/[\u0000-\u001f\u007f]/g, (c) => {
+    const named: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\t" };
+    return named[c] ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`;
+  });
+}
+
+/**
  * GitHub Actions workflow commands for one result's problems (`::error file=...,line=...,title=...::message`), so they
  * show on the file in a pull request. Values are escaped as GitHub requires: `%`, CR and LF everywhere, and `:` and `,`
  * in properties too, so a value can't end the command early or start another one.
  */
 function annotations(r: FileResult): string {
-  const data = (s: string) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  const data = (s: string) => oneLine(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
   const prop = (s: string) => data(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
   const at = `file=${prop(r.file)}${r.line ? `,line=${r.line}` : ""}`;
   const title = `title=${prop(`rws-validate: ${r.recordType ?? "record"}`)}`;
@@ -212,13 +226,14 @@ async function main(argv: string[]): Promise<number> {
       await write(`${total === 1 ? "[\n" : ",\n"}  ${entry}`);
       return;
     }
-    const where = r.line ? `${r.file}:${r.line}` : r.file;
+    const where = oneLine(r.line ? `${r.file}:${r.line}` : r.file);
     if (values.github) await write(annotations(r));
-    if (r.readError) await write(`✗ ${where}: can't check: ${r.readError}\n`);
+    if (r.readError) await write(`✗ ${where}: can't check: ${oneLine(r.readError)}\n`);
     else if (r.valid) await write(`✓ ${where} (${String(r.recordType)})\n`);
     else {
       await write(`✗ ${where}${r.recordType ? ` (${r.recordType})` : ""}\n`);
-      for (const e of r.errors) await write(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]\n`);
+      for (const e of r.errors)
+        await write(oneLine(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]`) + "\n");
     }
   };
   for (const file of positionals.flatMap(expand)) {

@@ -3,6 +3,21 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## 0.6.1 (2026-12-19)
+
+Fixes from an independent review of 0.5.0 and 0.6.0. Upgrade if you use `--github`. No schema changed.
+
+- `rws-validate` prints each file name, field name and message on one line, with control characters shown as escapes
+  (`\n`, `\u001b`). A record chooses its own field names and they appear in error messages: with `--github` in a
+  pull request workflow, a field name holding a newline could start a line of its own that GitHub Actions runs as a
+  workflow command (a forged annotation, or `::stop-commands::` to hide the real ones). It could not change the exit
+  code.
+- `isValid()` no longer narrows a value that is already typed (say `BoardAction`) to `never` when the answer is false;
+  the generated types don't express the formats and rules, so a typed value can still be invalid. The narrowed type
+  carries a private mark that only `isValid()` gives.
+- `isValid()` answers false when the format is missing (`undefined` or `null` from JavaScript) instead of accepting a
+  valid record of any format.
+
 ## 0.6.0 (2026-12-19)
 
 - A [pre-commit](https://pre-commit.com) hook, `rws-validate`, so records can be checked before they are committed
