@@ -3,6 +3,13 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `isValid(record, recordType)`: the same checks as `validate()` (JSON Schema and cross-field rules) as a true/false
+  answer. In TypeScript it is a type guard, so a valid record is narrowed to its format's type (`BoardAction`, ...)
+  without a cast. `npm run typecheck` now also compiles a type-level test of the narrowing.
+- Tests: the bundles are checked in Python's jsonschema too (`npm run test:python`, and in CI).
+
 ## 0.3.0 (2026-12-18)
 
 Adds `bundles/`, one self-contained schema per format. No schema changed: every format is still at 0.1.0, and its `$id`

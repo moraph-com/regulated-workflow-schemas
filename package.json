@@ -67,7 +67,7 @@
     "generate": "node scripts/build-generated.mjs",
     "build": "npm run generate && tsc -p tsconfig.json",
     "prepare": "npm run build",
-    "typecheck": "npm run generate && tsc -p tsconfig.json --noEmit && tsc -p types/tsconfig.json",
+    "typecheck": "npm run generate && tsc -p tsconfig.json --noEmit && tsc -p types/tsconfig.json && tsc -p test/types/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
