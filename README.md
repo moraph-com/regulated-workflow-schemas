@@ -273,6 +273,9 @@ history must end at the current status. Each format's docs list its rules. Error
   the types for each format are also exported from `@moraph/regulated-workflow-schemas/types`.
 - If a record's `$schema` and `recordType` name different formats, `validate` reports that one problem instead of
   checking against either.
+- `redact(record)` returns a copy with every `x-sensitivity` field replaced by `"[redacted]"`, for logs, support
+  tickets and demos (see [Privacy](#privacy)). `{ sensitivity: ["personal"] }` keeps narrative, and `{ replacement }`
+  sets what goes in. The record itself is never changed.
 - `schemas`, `commonSchema` and `RULE_DOCS` export the schemas (read-only) and the rule descriptions.
 - `createAjv()` from `@moraph/regulated-workflow-schemas/ajv` returns an [Ajv](https://ajv.js.org) instance with every
   schema loaded, for compiling your own schemas against the common definitions.
@@ -356,6 +359,10 @@ needs:
   facility and free text can still identify a patient. See
   [privacy by design](docs/patient-safety-incident.md#privacy-by-design) for exactly what the format does and doesn't
   do.
+- `redact(record)` (JavaScript) replaces every marked field in a copy of a record. It fails closed: fields the schema
+  doesn't describe are left out, names and all, extensions are replaced whole, and a value that doesn't fit its field
+  (text where a person, a date or a code belongs) is replaced, so a malformed record can't carry data past it. Unmarked values can still identify someone in context (a
+  date, a facility), so a redacted record is safer to share, not anonymous.
 - Example data is fictional. Never put real records, even redacted ones, in issues, pull requests or examples.
 
 ### Extensions
