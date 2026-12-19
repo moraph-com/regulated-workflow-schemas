@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.12.1 (2026-12-20)
 
 - `rws-validate --summary` fixes from an independent review: problems are grouped by data-free parts (where, which
   check, and a missing field's name), not by messages that quote the record, so many different unknown field names
