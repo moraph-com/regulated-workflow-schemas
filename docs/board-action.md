@@ -20,7 +20,7 @@ One record covers one agenda item. A meeting with ten items produces ten records
 
 ## Fields
 
-Required means required whenever the containing object is present. Types in links are shared definitions in [common.md](common.md). Sensitivity is the schema's `x-sensitivity` annotation: `personal` fields identify or contact a person, and `free-text` fields are narrative that may contain anything, including personal data, so screen them before sharing records. Fields of a linked type inherit that type's sensitivity (every [Person](common.md#person) is personal).
+Required means required whenever the containing object is present. Types in links are shared definitions in [common.md](common.md). Sensitivity is the schema's `x-sensitivity` annotation: `personal` fields identify or contact a person, and `free-text` fields are narrative that may contain anything, including personal data, so screen them before sharing records. Fields of a linked type inherit that type's sensitivity (every [Person](common.md#person) is personal). To share a record without them, use `redact()` or the `rws-redact` command, or in another language the paths in [`bundles/sensitive-fields.json`](../bundles/sensitive-fields.json) (see the README's [Privacy](../README.md#privacy) section).
 
 | Field | Type | Required | Sensitivity | Description |
 | --- | --- | --- | --- | --- |
