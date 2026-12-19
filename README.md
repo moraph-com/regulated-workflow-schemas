@@ -92,7 +92,7 @@ src/          Validator library (index, rules, schemas, redaction, ajv entry poi
 scripts/      Build scripts for precompiled validators, types, bundles and docs, and the Markdown escaping they share
 examples/     Fictional valid and invalid records per format, with expected errors
 test/         node:test suites: schemas, validator, examples, CLI, docs/types sync, bundles, running without eval, Markdown
-              escaping; and test/python, the bundles in Python's jsonschema (npm run test:python, CI)
+              escaping, redaction, the README's examples; and test/python, the bundles in Python's jsonschema (npm run test:python, CI)
 .github/      CI workflow, Dependabot config, issue forms and PR template
 ```
 
