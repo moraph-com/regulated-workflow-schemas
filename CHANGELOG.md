@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.9.1 (2026-12-20)
 
 - `rws-redact` fixes from an independent review: a value that isn't a JSON object (`null`, a number, a string, an
   array) is refused even with `--schema`, instead of printing `"[redacted]"` and exiting 0. A failure to write the
