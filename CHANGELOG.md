@@ -5,6 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- Each format's docs point to the ways to share a record without its sensitive fields: `redact()`, `rws-redact`, and
+  `bundles/sensitive-fields.json` for other languages.
 - A test type-checks the README's TypeScript example against the package, so a renamed type or a wrong field in it
   fails the build instead of an adopter's editor.
 - A test runs the README's Python redaction example on every valid example and requires the same result as
