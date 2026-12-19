@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.11.1 (2026-12-20)
 
 - Each format's docs point to the ways to share a record without its sensitive fields: `redact()`, `rws-redact`, and
   `bundles/sensitive-fields.json` for other languages.
@@ -11,6 +11,7 @@ tagged `vX.Y.Z`.
   fails the build instead of an adopter's editor.
 - A test runs the README's Python redaction example on every valid example and requires the same result as
   `redact()`, so the example can't go stale. It is skipped where Python isn't installed.
+- A test validates the README's sample record, which the README calls valid, with and without its extension example.
 
 ## 0.11.0 (2026-12-20)
 
