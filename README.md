@@ -279,7 +279,7 @@ npm install github:moraph-com/regulated-workflow-schemas
 ```
 
 ```ts
-import { isValid, validate } from "@moraph/regulated-workflow-schemas";
+import { isValid, redact, validate } from "@moraph/regulated-workflow-schemas";
 
 const result = validate(record); // detects the format from $schema or recordType
 if (!result.valid) {
@@ -288,6 +288,9 @@ if (!result.valid) {
 
 // In TypeScript, isValid narrows the record to its format's type (here BoardAction): no cast needed.
 if (isValid(record, "board-action")) console.log(record.agendaItem.title);
+
+// A copy safe to log or attach to a ticket: personal and narrative fields become "[redacted]".
+console.log(JSON.stringify(redact(record)));
 ```
 
 `validate` checks the JSON Schema first, then, if that passes, the cross-field rules JSON Schema can't express: a tally
