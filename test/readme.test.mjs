@@ -1,6 +1,7 @@
 // The README's TypeScript example still compiles against the published types, as an adopter would write it: the
 // ```ts block is type-checked with test/types/tsconfig.json, importing the package by name. It relies on isValid
-// narrowing `record` to the format's type, which this also proves.
+// narrowing `record` to the format's type, which this also proves. The sample record the README calls valid, and its
+// extension example, are validated too.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -36,4 +37,13 @@ test("the README's TypeScript example type-checks against the package", () => {
     .filter((d) => d.file && files.has(d.file.fileName))
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
   assert.deepEqual(problems, []);
+});
+
+test("the README's sample record is valid, as it says, and stays valid with its extension example", async () => {
+  const { validate } = await import("../dist/index.js");
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+  const [record, extension] = [...readme.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
+  const parsed = JSON.parse(record);
+  assert.deepEqual(validate(parsed), { valid: true, recordType: "permit-application", errors: [] });
+  assert.equal(validate({ ...parsed, ...JSON.parse(`{${extension}}`) }).valid, true);
 });
