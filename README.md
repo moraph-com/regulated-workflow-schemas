@@ -244,6 +244,32 @@ JavaScript validator; each format's docs list them so they can be implemented el
 The schemas use one annotation keyword beyond the standard, `x-sensitivity` (`personal` or `free-text`), to mark
 fields that hold personal data or narrative. Validators ignore it; export and redaction tools can use it.
 
+To redact in another language, `bundles/sensitive-fields.json` lists every marked field per format and level, as a
+JSON Pointer with `*` for each item of an array. Replace the whole value at each path; drop `extensions` and any field
+the schema doesn't describe (or validate first), since nothing says what they hold. In Python:
+
+```python
+import json
+
+fields = json.load(open("bundles/sensitive-fields.json"))
+record = json.load(open("my-record.json"))
+
+def redact(value, path):
+    if not path:
+        return "[redacted]"
+    key, rest = path[0], path[1:]
+    if key == "*" and isinstance(value, list):
+        return [redact(v, rest) for v in value]
+    if isinstance(value, dict) and key in value:
+        return {**value, key: redact(value[key], rest)}
+    return value
+
+for level in ("personal", "free-text"):
+    for pointer in fields[record["recordType"]][level]:
+        record = redact(record, pointer.split("/")[1:])
+record.pop("extensions", None)
+```
+
 #### JavaScript and TypeScript
 
 The package isn't on npm yet; install it from GitHub:

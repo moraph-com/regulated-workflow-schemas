@@ -1,0 +1,103 @@
+{
+  "$comment": "Generated from schemas/ by scripts/build-bundles.mjs. For each format, the JSON Pointer of every field marked x-sensitivity, by level; * means each item of an array. Replace the whole value at each path. Fields a schema doesn't describe aren't listed: drop them, or validate the record first. Nor is extensions, whose content no schema describes: drop or replace it too. Do not edit by hand: run npm run bundles.",
+  "vendor-risk-review": {
+    "personal": [
+      "/approvals/*/approver",
+      "/assessments/*/performedBy",
+      "/auditTrail/*/actor",
+      "/findings/*/remediation/owner",
+      "/findings/*/remediation/verifiedBy",
+      "/findings/*/riskAcceptance/acceptedBy",
+      "/relationshipOwner",
+      "/statusHistory/*/by"
+    ],
+    "free-text": [
+      "/approvals/*/comment",
+      "/assessments/*/description",
+      "/auditTrail/*/from",
+      "/auditTrail/*/note",
+      "/auditTrail/*/to",
+      "/criticalityRationale",
+      "/decision/conditions/*",
+      "/decision/rationale",
+      "/findings/*/description",
+      "/findings/*/remediation/plan",
+      "/findings/*/riskAcceptance/rationale",
+      "/inherentRisk/rationale",
+      "/residualRisk/rationale",
+      "/riskDomains/*/rationale",
+      "/services/*/description",
+      "/statusHistory/*/reason"
+    ]
+  },
+  "patient-safety-incident": {
+    "personal": [
+      "/auditTrail/*/actor",
+      "/harm/assessedBy",
+      "/investigation/actions/*/owner",
+      "/investigation/lead",
+      "/patient/encounterRef",
+      "/reporter/contact",
+      "/statusHistory/*/by"
+    ],
+    "free-text": [
+      "/auditTrail/*/from",
+      "/auditTrail/*/note",
+      "/auditTrail/*/to",
+      "/contributingFactors/*/detail",
+      "/description",
+      "/event/location/detail",
+      "/eventSubcategory",
+      "/immediateActions/*/action",
+      "/investigation/actions/*/action",
+      "/investigation/actions/*/measure",
+      "/investigation/causes/*",
+      "/investigation/summary",
+      "/statusHistory/*/reason"
+    ]
+  },
+  "permit-application": {
+    "personal": [
+      "/applicant/mailingAddress",
+      "/applicant/person",
+      "/auditTrail/*/actor",
+      "/decision/decidedBy",
+      "/inspections/*/inspector",
+      "/parties/*/mailingAddress",
+      "/parties/*/person",
+      "/reviews/*/reviewer",
+      "/statusHistory/*/by"
+    ],
+    "free-text": [
+      "/auditTrail/*/from",
+      "/auditTrail/*/note",
+      "/auditTrail/*/to",
+      "/decision/conditions/*",
+      "/decision/reasons",
+      "/description",
+      "/inspections/*/notes",
+      "/reviews/*/comments/*/text",
+      "/statusHistory/*/reason"
+    ]
+  },
+  "board-action": {
+    "personal": [
+      "/agendaItem/publicComments/*/speaker",
+      "/agendaItem/sponsor",
+      "/auditTrail/*/actor",
+      "/members/*/name",
+      "/statusHistory/*/by"
+    ],
+    "free-text": [
+      "/agendaItem/publicComments/*/summary",
+      "/agendaItem/summary",
+      "/auditTrail/*/from",
+      "/auditTrail/*/note",
+      "/auditTrail/*/to",
+      "/motions/*/text",
+      "/outcome/summary",
+      "/recusals/*/detail",
+      "/statusHistory/*/reason"
+    ]
+  }
+}
