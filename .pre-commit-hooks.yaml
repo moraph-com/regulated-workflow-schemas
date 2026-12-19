@@ -2,7 +2,7 @@
 # In your repository's .pre-commit-config.yaml (narrow `files` to where your records live):
 #
 #   - repo: https://github.com/moraph-com/regulated-workflow-schemas
-#     rev: v0.7.0
+#     rev: v0.8.0
 #     hooks:
 #       - id: rws-validate
 #         files: ^records/.*\.json$

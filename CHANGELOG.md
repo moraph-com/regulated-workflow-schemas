@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.8.0 (2026-12-20)
 
 - `redact(record)` returns a copy of a record with every field the schema marks `x-sensitivity` (personal data and
   narrative) replaced by `"[redacted]"`, for logs, support tickets and demos. Options choose the levels and the
