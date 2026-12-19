@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.10.0 (2026-12-20)
 
 - `rws-validate --version` and `rws-redact --version` (`-v`) print the package version.
 
