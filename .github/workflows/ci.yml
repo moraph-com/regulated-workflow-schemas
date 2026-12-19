@@ -45,13 +45,15 @@ jobs:
         run: npm run docs:check
       - name: Examples validate from the command line
         run: node dist/cli.js examples/*/valid-*.json
-      # The README's Python route: every example against its bundle alone in jsonschema, with no network. Once per run.
-      - name: Bundles work in Python
+      # The README's Python route: every example against its bundle alone in jsonschema, with no network, and the README's
+      # Python redaction against rws-redact. Once per run.
+      - name: Bundles and redaction work in Python
         if: matrix.node == 24
         run: |
           python3 -m venv "$RUNNER_TEMP/py"
           "$RUNNER_TEMP/py/bin/pip" install --quiet "jsonschema[format-nongpl]==4.25.1"
           "$RUNNER_TEMP/py/bin/python" -I test/python/check_bundles.py
+          "$RUNNER_TEMP/py/bin/python" -I test/python/check_redaction.py
       - name: Package contents
         run: npm pack --dry-run
 
