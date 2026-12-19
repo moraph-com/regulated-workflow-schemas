@@ -3,6 +3,14 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `rws-validate --summary` fixes from an independent review: problems are grouped by data-free parts (where, which
+  check, and a missing field's name), not by messages that quote the record, so many different unknown field names
+  count as one kind and can't crowd the common problems out of the summary or fill memory. Each kind shows one
+  example, cut to 200 characters, and the last line counts the problems not shown.
+- Both commands also show C1 control characters and Unicode line separators in names as escapes.
+
 ## 0.12.0 (2026-12-20)
 
 - `rws-validate --summary` ends with the most common problems and how often each occurs, with array positions folded

@@ -43,26 +43,49 @@ test("rws-validate --quiet prints only problems and the summary", () => {
 });
 
 test("rws-validate --summary ends with the most common problems, array positions folded together", () => {
-  const records = [
+  const summarize = (records) =>
+    spawnSync(process.execPath, ["dist/cli.js", "-q", "--summary", "--jsonl", "-"], {
+      cwd: root,
+      encoding: "utf8",
+      input: records.map((x) => JSON.stringify(x)).join("\n"),
+    });
+  const r = summarize([
     { recordType: "board-action", motions: [{}, {}] },
     { recordType: "board-action", motions: [{}] },
+  ]);
+  assert.equal(r.status, 1);
+  const lines = r.stdout.split("Most common problems:\n")[1].trimEnd().split("\n");
+  // Ten kinds at most, most frequent first, then what's left.
+  assert.equal(lines.length, 11);
+  const counts = lines.slice(0, 10).map((l) => Number(l.trim().split(" ")[0]));
+  assert.deepEqual(
+    counts,
+    [...counts].sort((a, b) => b - a),
+  );
+  // Three motions across two records, each missing its id: one kind, counted three times.
+  assert.ok(lines.includes('      3 × /motions/* [schema:required] is missing the required field "id"'), r.stdout);
+  assert.match(lines[10], /^ +and \d+ more problems of \d+ other kinds$/);
+  const both = run(["dist/cli.js", "--summary", "--json", "examples/board-action/invalid-self-second.json"]);
+  assert.equal(both.status, 2);
+  const none = run(["dist/cli.js", "--summary", "examples/board-action/valid-council-contract-award.json"]);
+  assert.doesNotMatch(none.stdout, /Most common/);
+});
+
+test("rws-validate --summary isn't crowded out by problems that quote record data", () => {
+  // 1,005 different unknown fields are one kind of problem, not 1,005, so the 500 records missing a motion id show.
+  const records = [
+    ...Array.from({ length: 1005 }, (_, i) => ({ recordType: "board-action", [`zz${i}`]: 1 })),
+    ...Array.from({ length: 500 }, () => ({ recordType: "board-action", motions: [{}] })),
   ];
   const r = spawnSync(process.execPath, ["dist/cli.js", "-q", "--summary", "--jsonl", "-"], {
     cwd: root,
     encoding: "utf8",
     input: records.map((x) => JSON.stringify(x)).join("\n"),
+    maxBuffer: 64 * 1024 * 1024,
   });
-  assert.equal(r.status, 1);
   const summary = r.stdout.split("Most common problems:\n")[1];
-  assert.ok(summary, r.stdout);
-  // Three motions across two records, each missing its id: one kind, counted three times.
-  assert.match(summary, /^ {6}3 × \/motions\/\* is missing the required field "id" \[schema:required\]$/m);
-  assert.match(summary, /^ {6}2 × \/ is missing the required field "id" \[schema:required\]$/m);
-  assert.match(summary, /and \d+ more kinds/);
-  const both = run(["dist/cli.js", "--summary", "--json", "examples/board-action/invalid-self-second.json"]);
-  assert.equal(both.status, 2);
-  const none = run(["dist/cli.js", "--summary", "examples/board-action/valid-council-contract-award.json"]);
-  assert.doesNotMatch(none.stdout, /Most common/);
+  assert.match(summary, /^ {3}1005 × \/ \[schema:additionalProperties\] e\.g\. /m);
+  assert.match(summary, /^ {4}500 × \/motions\/\* \[schema:required\] is missing the required field "id"$/m);
 });
 
 test("rws-validate --json prints machine-readable results", () => {
