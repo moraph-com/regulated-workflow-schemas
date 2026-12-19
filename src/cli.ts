@@ -307,10 +307,12 @@ async function main(argv: string[]): Promise<number> {
 // written. Exit quietly instead of crashing with a stack trace, but never with 0: the records after that point weren't
 // checked. The exit code is the worst result so far (2 a read error, 1 an invalid record), or 141 if everything so far
 // was valid (128 + SIGPIPE, what a shell reports for a program stopped by a closed pipe), so `set -o pipefail` scripts
-// still fail.
+// still fail. Any other output failure (a full disk) is reported in one line with exit code 2, as rws-redact does,
+// never a stack trace.
 process.stdout.on("error", (err: NodeJS.ErrnoException) => {
   if (err.code === "EPIPE") process.exit(worstSoFar || 141);
-  throw err;
+  process.stderr.write(`can't write the output${err.code ? ` (${err.code})` : ""}\n`);
+  process.exit(2);
 });
 
 void main(process.argv.slice(2)).then((code) => {

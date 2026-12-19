@@ -88,6 +88,18 @@ test("rws-validate --summary isn't crowded out by problems that quote record dat
   assert.match(summary, /^ {4}500 × \/motions\/\* \[schema:required\] is missing the required field "id"$/m);
 });
 
+test("rws-validate answers --help and refuses an unknown option or a missing JSON Lines file", () => {
+  const help = run(["dist/cli.js", "--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /^Usage: rws-validate/);
+  const unknown = run(["dist/cli.js", "--nope", "x.json"]);
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.stderr, /Usage: rws-validate/);
+  const missing = run(["dist/cli.js", "--jsonl", "no-such-export.jsonl"]);
+  assert.equal(missing.status, 2);
+  assert.match(missing.stdout, /no-such-export\.jsonl: can't check: /);
+});
+
 test("rws-validate --json prints machine-readable results", () => {
   const r = run(["dist/cli.js", "--json", "examples/vendor-risk-review/invalid-unknown-criticality.json"]);
   assert.equal(r.status, 1);
