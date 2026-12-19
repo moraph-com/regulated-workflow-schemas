@@ -325,18 +325,20 @@ npx rws-validate --json --schema board-action my-record.json
 some-export-command | npx rws-validate -    # read one record from standard input
 npx rws-validate --jsonl export.jsonl       # one record per line (JSON Lines)
 npx rws-validate -q --jsonl export.jsonl    # only the records with problems, then the counts
+npx rws-validate -q --summary --jsonl export.jsonl  # and which problems are most common
 npx rws-validate --github records/*.json     # in GitHub Actions: problems show on the files in the pull request
 ```
 
-| Option            | Meaning                                                                        |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `--schema <type>` | Check against this format instead of detecting it                              |
-| `--schema-only`   | Check JSON Schema only; skip the cross-field rules                             |
-| `--json`          | Print an array of results, one per record, for other tools                     |
-| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                      |
-| `--github`        | Also print GitHub Actions error annotations (not with `--json`)                |
-| `-q`, `--quiet`   | Print only problems and the summary, not each valid record (not with `--json`) |
-| `-v`, `--version` | Print the version                                                              |
+| Option            | Meaning                                                                         |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `--schema <type>` | Check against this format instead of detecting it                               |
+| `--schema-only`   | Check JSON Schema only; skip the cross-field rules                              |
+| `--json`          | Print an array of results, one per record, for other tools                      |
+| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                       |
+| `--github`        | Also print GitHub Actions error annotations (not with `--json`)                 |
+| `-q`, `--quiet`   | Print only problems and the summary, not each valid record (not with `--json`)  |
+| `--summary`       | End with the most common problems and how often each occurs (not with `--json`) |
+| `-v`, `--version` | Print the version                                                               |
 
 To share a record without its personal data, in a support ticket or a demo, `rws-redact` prints it with every
 personal and free-text field replaced (`redact()` in JavaScript; see [Privacy](#privacy)). A record it can't read or

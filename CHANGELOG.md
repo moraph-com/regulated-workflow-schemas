@@ -3,6 +3,11 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `rws-validate --summary` ends with the most common problems and how often each occurs, with array positions folded
+  together (`/motions/*`), so a large export's systematic problems stand out. It keeps at most 1,000 kinds in memory.
+
 ## 0.11.1 (2026-12-20)
 
 - Each format's docs point to the ways to share a record without its sensitive fields: `redact()`, `rws-redact`, and

@@ -42,6 +42,7 @@ Options:
   --jsonl           read JSON Lines: one record per line; blank lines are skipped
   --github          also print GitHub Actions error annotations, so problems show on the files in a pull request
   -q, --quiet       print only problems and the summary, not a line for each valid record
+  --summary         end with the most common problems and how often each occurs
   -v, --version     print the version
   -h, --help        show this help
 
@@ -180,6 +181,7 @@ async function main(argv: string[]): Promise<number> {
         jsonl: { type: "boolean" },
         github: { type: "boolean" },
         quiet: { type: "boolean", short: "q" },
+        summary: { type: "boolean" },
         version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
@@ -209,6 +211,10 @@ async function main(argv: string[]): Promise<number> {
     process.stderr.write("--github and --json can't be used together: --github adds to the readable output.\n");
     return 2;
   }
+  if (values.summary && values.json) {
+    process.stderr.write("--summary and --json can't be used together: --json lists every problem.\n");
+    return 2;
+  }
   if (values.quiet && values.json) {
     process.stderr.write("--quiet and --json can't be used together: --json lists every record.\n");
     return 2;
@@ -224,7 +230,12 @@ async function main(argv: string[]): Promise<number> {
   };
   const jsonl = !!values.jsonl;
 
-  // Each result is printed as it comes; only the counts are kept for the summary and the exit code.
+  // Each result is printed as it comes; only the counts are kept for the summary and the exit code. With --summary,
+  // problems are also counted by kind: where (array positions as *), the message and which check.
+  // At most MAX_KINDS kinds are kept, so a huge export can't fill memory; the rest are counted together.
+  const MAX_KINDS = 1000;
+  const kinds = new Map<string, { count: number }>();
+  let otherKinds = 0;
   let total = 0;
   let valid = 0;
   let unread = 0;
@@ -248,6 +259,14 @@ async function main(argv: string[]): Promise<number> {
       await write(`✗ ${where}${r.recordType ? ` (${r.recordType})` : ""}\n`);
       for (const e of r.errors)
         await write(oneLine(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]`) + "\n");
+      if (values.summary)
+        for (const e of r.errors) {
+          const key = `${(e.path || "/").replace(/\/\d+(?=\/|$)/g, "/*")} ${e.message} [${e.source}:${e.keyword}]`;
+          const kind = kinds.get(key);
+          if (kind) kind.count++;
+          else if (kinds.size < MAX_KINDS) kinds.set(key, { count: 1 });
+          else otherKinds++;
+        }
     }
   };
   for (const file of positionals.flatMap(expand)) {
@@ -261,6 +280,13 @@ async function main(argv: string[]): Promise<number> {
     await write(
       `\n${valid} valid, ${invalid} invalid${unread ? `, ${unread} not checked` : ""} (${total} ${jsonl ? "records" : "files"})\n`,
     );
+  }
+  if (values.summary && !values.json && kinds.size) {
+    const top = [...kinds].sort((a, b) => b[1].count - a[1].count).slice(0, 10);
+    await write("\nMost common problems:\n");
+    for (const [key, { count }] of top) await write(oneLine(`${String(count).padStart(7)} × ${key}`) + "\n");
+    const more = kinds.size - top.length + (otherKinds ? 1 : 0);
+    if (more) await write(`        and ${more}${otherKinds ? "+" : ""} more kinds\n`);
   }
   if (unread) return 2;
   return valid === total ? 0 : 1;

@@ -42,6 +42,29 @@ test("rws-validate --quiet prints only problems and the summary", () => {
   assert.match(both.stderr, /--quiet and --json/);
 });
 
+test("rws-validate --summary ends with the most common problems, array positions folded together", () => {
+  const records = [
+    { recordType: "board-action", motions: [{}, {}] },
+    { recordType: "board-action", motions: [{}] },
+  ];
+  const r = spawnSync(process.execPath, ["dist/cli.js", "-q", "--summary", "--jsonl", "-"], {
+    cwd: root,
+    encoding: "utf8",
+    input: records.map((x) => JSON.stringify(x)).join("\n"),
+  });
+  assert.equal(r.status, 1);
+  const summary = r.stdout.split("Most common problems:\n")[1];
+  assert.ok(summary, r.stdout);
+  // Three motions across two records, each missing its id: one kind, counted three times.
+  assert.match(summary, /^ {6}3 × \/motions\/\* is missing the required field "id" \[schema:required\]$/m);
+  assert.match(summary, /^ {6}2 × \/ is missing the required field "id" \[schema:required\]$/m);
+  assert.match(summary, /and \d+ more kinds/);
+  const both = run(["dist/cli.js", "--summary", "--json", "examples/board-action/invalid-self-second.json"]);
+  assert.equal(both.status, 2);
+  const none = run(["dist/cli.js", "--summary", "examples/board-action/valid-council-contract-award.json"]);
+  assert.doesNotMatch(none.stdout, /Most common/);
+});
+
 test("rws-validate --json prints machine-readable results", () => {
   const r = run(["dist/cli.js", "--json", "examples/vendor-risk-review/invalid-unknown-criticality.json"]);
   assert.equal(r.status, 1);
