@@ -27,6 +27,21 @@ test("rws-validate exits 1 and explains when a file is invalid", () => {
   assert.match(r.stdout, /\/motions\/0\/secondedBy .*\[rule:second-differs\]/);
 });
 
+test("rws-validate --quiet prints only problems and the summary", () => {
+  const valid = "examples/board-action/valid-council-contract-award.json";
+  const invalid = "examples/board-action/invalid-self-second.json";
+  const r = run(["dist/cli.js", "-q", valid, invalid]);
+  assert.equal(r.status, 1);
+  assert.doesNotMatch(r.stdout, /✓/);
+  assert.match(r.stdout, /✗ .*invalid-self-second\.json/);
+  assert.match(r.stdout, /1 valid, 1 invalid \(2 files\)/);
+  const ok = run(["dist/cli.js", "--quiet", valid]);
+  assert.deepEqual([ok.status, ok.stdout], [0, ""]);
+  const both = run(["dist/cli.js", "--quiet", "--json", valid]);
+  assert.equal(both.status, 2);
+  assert.match(both.stderr, /--quiet and --json/);
+});
+
 test("rws-validate --json prints machine-readable results", () => {
   const r = run(["dist/cli.js", "--json", "examples/vendor-risk-review/invalid-unknown-criticality.json"]);
   assert.equal(r.status, 1);

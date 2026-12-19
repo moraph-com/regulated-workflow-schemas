@@ -5,6 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- `rws-validate -q` (`--quiet`) prints only the records with problems and the summary, not a line for each valid
+  record: easier to read for a large JSON Lines export.
 - A test checks that each schema's `$id` serves that schema: the file at the release tag its `$id` names must be the
   file in the repository, so an edited schema can't keep an `$id` that sends tools the old text. CI fetches tags for
   it. A tag still to come (the release that will carry a change) is skipped.

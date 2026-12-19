@@ -37,6 +37,7 @@ Options:
   --json            print the results as JSON (an array, one entry per record)
   --jsonl           read JSON Lines: one record per line; blank lines are skipped
   --github          also print GitHub Actions error annotations, so problems show on the files in a pull request
+  -q, --quiet       print only problems and the summary, not a line for each valid record
   -h, --help        show this help
 
 Exit codes: 0 all valid, 1 some invalid, 2 usage or read error;
@@ -189,6 +190,7 @@ async function main(argv: string[]): Promise<number> {
         json: { type: "boolean" },
         jsonl: { type: "boolean" },
         github: { type: "boolean" },
+        quiet: { type: "boolean", short: "q" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -211,6 +213,10 @@ async function main(argv: string[]): Promise<number> {
   }
   if (values.github && values.json) {
     process.stderr.write("--github and --json can't be used together: --github adds to the readable output.\n");
+    return 2;
+  }
+  if (values.quiet && values.json) {
+    process.stderr.write("--quiet and --json can't be used together: --json lists every record.\n");
     return 2;
   }
   if (positionals.filter((p) => p === "-").length > 1) {
@@ -242,8 +248,9 @@ async function main(argv: string[]): Promise<number> {
     const where = oneLine(r.line ? `${r.file}:${r.line}` : r.file);
     if (values.github) await write(annotations(r));
     if (r.readError) await write(`✗ ${where}: can't check: ${oneLine(r.readError)}\n`);
-    else if (r.valid) await write(`✓ ${where} (${String(r.recordType)})\n`);
-    else {
+    else if (r.valid) {
+      if (!values.quiet) await write(`✓ ${where} (${String(r.recordType)})\n`);
+    } else {
       await write(`✗ ${where}${r.recordType ? ` (${r.recordType})` : ""}\n`);
       for (const e of r.errors)
         await write(oneLine(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]`) + "\n");

@@ -290,16 +290,18 @@ npx rws-validate examples/*/valid-*.json
 npx rws-validate --json --schema board-action my-record.json
 some-export-command | npx rws-validate -    # read one record from standard input
 npx rws-validate --jsonl export.jsonl       # one record per line (JSON Lines)
+npx rws-validate -q --jsonl export.jsonl    # only the records with problems, then the counts
 npx rws-validate --github records/*.json     # in GitHub Actions: problems show on the files in the pull request
 ```
 
-| Option            | Meaning                                                         |
-| ----------------- | --------------------------------------------------------------- |
-| `--schema <type>` | Check against this format instead of detecting it               |
-| `--schema-only`   | Check JSON Schema only; skip the cross-field rules              |
-| `--json`          | Print an array of results, one per record, for other tools      |
-| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped       |
-| `--github`        | Also print GitHub Actions error annotations (not with `--json`) |
+| Option            | Meaning                                                                        |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `--schema <type>` | Check against this format instead of detecting it                              |
+| `--schema-only`   | Check JSON Schema only; skip the cross-field rules                             |
+| `--json`          | Print an array of results, one per record, for other tools                     |
+| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                      |
+| `--github`        | Also print GitHub Actions error annotations (not with `--json`)                |
+| `-q`, `--quiet`   | Print only problems and the summary, not each valid record (not with `--json`) |
 
 To check records before they are committed, use the [pre-commit](https://pre-commit.com) hook. In your repository's
 `.pre-commit-config.yaml` (narrow `files` to where your records live, since the hook checks JSON files):
