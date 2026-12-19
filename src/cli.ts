@@ -26,6 +26,10 @@ import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, validate, type RecordType, type ValidationResult } from "./index.js";
 import { jsonlLines, readText } from "./jsonl.js";
 
+/** This package's version, from its package.json (next to dist/, where this file runs from). */
+const version = (): string =>
+  (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+
 const USAGE = `Usage: rws-validate [options] <file.json | ->...
 
 Checks each JSON file against its record format, detected from $schema or recordType.
@@ -38,6 +42,7 @@ Options:
   --jsonl           read JSON Lines: one record per line; blank lines are skipped
   --github          also print GitHub Actions error annotations, so problems show on the files in a pull request
   -q, --quiet       print only problems and the summary, not a line for each valid record
+  -v, --version     print the version
   -h, --help        show this help
 
 Exit codes: 0 all valid, 1 some invalid, 2 usage or read error;
@@ -175,6 +180,7 @@ async function main(argv: string[]): Promise<number> {
         jsonl: { type: "boolean" },
         github: { type: "boolean" },
         quiet: { type: "boolean", short: "q" },
+        version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -185,6 +191,10 @@ async function main(argv: string[]): Promise<number> {
   const { values, positionals } = args;
   if (values.help) {
     process.stdout.write(USAGE);
+    return 0;
+  }
+  if (values.version) {
+    process.stdout.write(`${version()}\n`);
     return 0;
   }
   if (!positionals.length) {

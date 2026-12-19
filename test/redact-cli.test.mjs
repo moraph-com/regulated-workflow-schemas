@@ -80,6 +80,17 @@ test("rws-redact exits 2 on usage and read errors, without printing the record",
   assert.equal(mismatch.status, 0, "a forced format is used as given");
 });
 
+test("both commands print the package version", () => {
+  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  for (const [cli, flag] of [
+    ["dist/cli.js", "--version"],
+    ["dist/redact-cli.js", "-v"],
+  ]) {
+    const r = spawnSync(process.execPath, [cli, flag], { cwd: root, encoding: "utf8" });
+    assert.deepEqual([r.status, r.stdout], [0, `${version}\n`], cli);
+  }
+});
+
 test("rws-redact is installed as a command", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.equal(pkg.bin["rws-redact"], "./dist/redact-cli.js");

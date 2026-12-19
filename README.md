@@ -307,6 +307,7 @@ npx rws-validate --github records/*.json     # in GitHub Actions: problems show 
 | `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                      |
 | `--github`        | Also print GitHub Actions error annotations (not with `--json`)                |
 | `-q`, `--quiet`   | Print only problems and the summary, not each valid record (not with `--json`) |
+| `-v`, `--version` | Print the version                                                              |
 
 To share a record without its personal data, in a support ticket or a demo, `rws-redact` prints it with every
 personal and free-text field replaced (`redact()` in JavaScript; see [Privacy](#privacy)). A record it can't read or

@@ -14,6 +14,10 @@ import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, redact, type RecordType, type RedactOptions } from "./index.js";
 import { jsonlLines, readText } from "./jsonl.js";
 
+/** This package's version, from its package.json (next to dist/, where this file runs from). */
+const version = (): string =>
+  (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+
 const USAGE = `Usage: rws-redact [options] <file.json | ->
 
 Prints the record with every field its schema marks personal or free-text replaced by "[redacted]".
@@ -23,6 +27,7 @@ Options:
   --schema <type>   the record's format: ${RECORD_TYPES.join(", ")} (detected otherwise)
   --personal-only   replace personal fields only, and keep free text
   --jsonl           read JSON Lines: one record per line, printed one per line; blank lines are skipped
+  -v, --version     print the version
   -h, --help        show this help
 
 Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be read or redacted.
@@ -58,6 +63,7 @@ async function main(argv: string[]): Promise<number> {
         schema: { type: "string" },
         "personal-only": { type: "boolean" },
         jsonl: { type: "boolean" },
+        version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -68,6 +74,10 @@ async function main(argv: string[]): Promise<number> {
   const { values, positionals } = args;
   if (values.help) {
     process.stdout.write(USAGE);
+    return 0;
+  }
+  if (values.version) {
+    process.stdout.write(`${version()}\n`);
     return 0;
   }
   if (positionals.length !== 1) {
