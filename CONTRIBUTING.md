@@ -48,7 +48,11 @@ so we can agree on the shape before you write it. For a bug in the validator or 
      file at the tag its `$id` names; a tag still to come is skipped, so the moved `$id`s pass until the release.
    - Bump the changed schema's `schemaVersion` (it's a `const`) and the `schemaVersion` of its examples, and update any
      test or README example that names the old version or `$id`.
-   - No schema has changed since v0.1.0, so expect to find a test or two the first time that this list misses.
+   - No schema has changed since v0.1.0. A dry run of these steps (every `$id` to a future tag, `board-action` to
+     `0.1.1` with its examples, then step 5) passed every test and check.
+   - Because `schemaVersion` is a `const`, this package's `validate()` and `rws-validate` then reject a record that still
+     says the old version, even after a change that adds only an optional field. That record stays valid against the
+     old schema at its old `$id`. Say so in the changelog line.
 4. Add a line under `## Unreleased` in `CHANGELOG.md` (add the heading if there isn't one) saying what changed and
    whether it can make a valid record invalid.
 5. Run `npm run types && npm run bundles && npm run docs` and commit the regenerated `types/`, `bundles/` and `docs/`.
