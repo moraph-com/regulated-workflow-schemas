@@ -46,21 +46,55 @@ test("redact takes the levels to replace and the replacement", () => {
   assert.deepEqual(redact(record, { sensitivity: [] }), record);
 });
 
-test("redact fails closed: fields the schema doesn't describe are replaced", () => {
+test("redact fails closed: unknown fields are left out, names and all, and extensions replaced whole", () => {
   const record = JSON.parse(
-    '{"recordType":"board-action","extensions":{"examplecity:district":{"councillor":"Ana"}},"surprise":[1,2],"__proto__":{"x":1}}',
+    '{"recordType":"board-action","extensions":{"examplecity:Ana Lopez":"x"},"Ana Lopez 1 Elm St":[1],"__proto__":{"x":1}}',
   );
   const out = redact(record);
-  assert.deepEqual(out.extensions, { "examplecity:district": "[redacted]" });
-  assert.equal(out.surprise, "[redacted]");
-  assert.ok(Object.hasOwn(out, "__proto__"), "a __proto__ field stays an ordinary field");
+  assert.deepEqual(Object.keys(out), ["recordType", "extensions"]);
+  assert.equal(out.extensions, "[redacted]");
   assert.equal(Object.getPrototypeOf(out), Object.prototype);
-  assert.equal(out.__proto__, "[redacted]");
 });
 
-test("redact needs a format it can detect", () => {
-  assert.throws(() => redact({ title: "no format" }), TypeError);
-  assert.throws(() => redact(fall(), { recordType: "__proto__" }), TypeError);
+test("redact replaces a value that doesn't fit its field, whatever the field", () => {
+  const out = redact({
+    recordType: "patient-safety-incident",
+    patient: "Jane Doe, DOB 1950-01-02",
+    reporter: "Nurse Ana Lopez 555-0100",
+    eventType: "Jane Doe fell in room 4",
+    id: "Jane Doe",
+    createdAt: "Jane",
+  });
+  for (const k of ["patient", "reporter", "eventType", "id", "createdAt"]) assert.equal(out[k], "[redacted]", k);
+  const board = redact({
+    recordType: "board-action",
+    members: ["Ana Lopez"],
+    agendaItem: { publicComments: ["Bob: 1 Elm"] },
+  });
+  assert.deepEqual(board.members, ["[redacted]"]);
+  assert.deepEqual(board.agendaItem.publicComments, ["[redacted]"]);
+  assert.equal(redact("Jane Doe", { recordType: "patient-safety-incident" }), "[redacted]");
+});
+
+test("redact keeps unmarked nested values that fit", () => {
+  const record = fall();
+  const out = redact(record);
+  assert.deepEqual(out.harm.level ?? null, record.harm.level ?? null);
+  assert.deepEqual(
+    out.statusHistory.map((s) => s.status),
+    record.statusHistory.map((s) => s.status),
+  );
+  assert.deepEqual(out.facility, record.facility);
+});
+
+test("redact refuses what it can't redact safely", () => {
+  assert.throws(() => redact({ title: "no format" }), /can't be detected/);
+  assert.throws(() => redact(fall(), { recordType: "__proto__" }), /unknown format/);
+  const mismatch = { ...fall(), recordType: "board-action" };
+  assert.throws(() => redact(mismatch), /names patient-safety-incident but recordType is board-action/);
+  for (const sensitivity of [["Personal"], "personal", {}, [null]])
+    assert.throws(() => redact(fall(), { sensitivity }), TypeError, JSON.stringify(sensitivity));
+  assert.equal(redact(fall(), null).description, "[redacted]");
   assert.equal(redact(fall(), { recordType: "patient-safety-incident" }).description, "[redacted]");
 });
 

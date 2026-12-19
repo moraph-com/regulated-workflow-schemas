@@ -7,7 +7,9 @@ tagged `vX.Y.Z`.
 
 - `redact(record)` returns a copy of a record with every field the schema marks `x-sensitivity` (personal data and
   narrative) replaced by `"[redacted]"`, for logs, support tickets and demos. Options choose the levels and the
-  replacement. Fields the schema doesn't describe, extensions included, are replaced too.
+  replacement. It fails closed: fields the schema doesn't describe are left out, names and all, extensions are
+  replaced whole, and a value that doesn't fit its field (text where a person, a date or a code belongs) is replaced.
+  A record whose `$schema` and `recordType` disagree, or a misspelled option, throws instead.
 - Development: built and type-checked with TypeScript 6.0, as mcp-worker-kit is. The package's code and types are
   unchanged.
 

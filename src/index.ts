@@ -23,7 +23,7 @@ import { RECORD_TYPES, isRecordType, schemas, type RecordType } from "./schemas.
 export { RECORD_TYPES, commonSchema, isRecordType, schemas, type JsonSchema, type RecordType } from "./schemas.js";
 import type { BoardAction, PatientSafetyIncident, PermitApplication, VendorRiskReview } from "../types/index.js";
 export { RULES, RULE_DOCS, type RuleCheck, type RuleError } from "./rules.js";
-import { redactRecord, type RedactOptions } from "./redact.js";
+import { VALUE_KEYWORDS, redactRecord, type RedactOptions } from "./redact.js";
 export type { RedactOptions, Sensitivity } from "./redact.js";
 
 /** One problem with a record. */
@@ -402,23 +402,40 @@ interface Checked {
 /**
  * A copy of `record` with its sensitive fields replaced, for logs, support tickets, demos and test data. Each value
  * at a field the schema marks `x-sensitivity` (`personal`, `free-text`, or the levels in `options.sensitivity`) becomes
- * `options.replacement` (`"[redacted]"` by default), whatever its type. Fields the schema doesn't describe, such as
- * extensions, are replaced too, since nothing says what they hold. The record itself is never changed.
+ * `options.replacement` (`"[redacted]"` by default), whatever its type. It fails closed: fields the schema doesn't
+ * describe, such as extensions, are left out, names and all, and a value that doesn't fit its field (text where the
+ * schema wants an object, a date, a pattern or a code) is replaced. The record itself is never changed.
  *
  * The copy usually no longer validates (a date or a number may now be a string). Redaction only covers fields; values
  * that aren't marked can still identify someone in context, such as an event date or a facility.
  *
- * @throws TypeError when the format isn't given and can't be detected from `$schema` or `recordType`.
+ * @throws TypeError when the format isn't given and can't be detected, when `$schema` and `recordType` name different
+ *   formats, or when an option is invalid.
  *
  * @example
  * ```ts
  * console.log(JSON.stringify(redact(record))); // names, emails and narrative become "[redacted]"
  * ```
  */
-export function redact<T>(record: T, options: RedactOptions = {}): T {
-  const recordType = options.recordType != null ? options.recordType : detectRecordType(record);
-  if (!isRecordType(recordType)) throw new TypeError("redact: the record's format isn't given and can't be detected.");
-  const levels = options.sensitivity ?? (["personal", "free-text"] as const);
-  const replacement = "replacement" in options ? options.replacement : "[redacted]";
-  return redactRecord(record, recordType, levels, replacement) as T;
+export function redact<T>(record: T, options?: RedactOptions | null): T {
+  const o: RedactOptions = options ?? {};
+  if (o.recordType != null && !isRecordType(o.recordType))
+    throw new TypeError(
+      `redact: unknown format ${JSON.stringify(String(o.recordType))}: use one of ${RECORD_TYPES.join(", ")}`,
+    );
+  const { fromSchema, fromRecordType } = declared(record);
+  if (o.recordType == null && fromSchema && fromRecordType && fromSchema !== fromRecordType)
+    throw new TypeError(`redact: $schema names ${fromSchema} but recordType is ${fromRecordType}.`);
+  const recordType = o.recordType ?? fromSchema ?? fromRecordType;
+  if (!recordType) throw new TypeError("redact: the record's format isn't given and can't be detected.");
+  const levels = o.sensitivity ?? (["personal", "free-text"] as const);
+  if (!Array.isArray(levels) || levels.some((l) => l !== "personal" && l !== "free-text"))
+    throw new TypeError('redact: sensitivity must be a list of "personal" and "free-text".');
+  const replacement = "replacement" in o ? o.replacement : "[redacted]";
+  const failing = new Set(
+    validate(record, { recordType, schemaOnly: true })
+      .errors.filter((e) => e.source === "schema" && VALUE_KEYWORDS.has(e.keyword))
+      .map((e) => e.path),
+  );
+  return redactRecord(record, recordType, levels, replacement, failing) as T;
 }

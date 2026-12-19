@@ -360,7 +360,8 @@ needs:
   [privacy by design](docs/patient-safety-incident.md#privacy-by-design) for exactly what the format does and doesn't
   do.
 - `redact(record)` (JavaScript) replaces every marked field in a copy of a record. It fails closed: fields the schema
-  doesn't describe, extensions included, are replaced too. Unmarked values can still identify someone in context (a
+  doesn't describe are left out, names and all, extensions are replaced whole, and a value that doesn't fit its field
+  (text where a person, a date or a code belongs) is replaced, so a malformed record can't carry data past it. Unmarked values can still identify someone in context (a
   date, a facility), so a redacted record is safer to share, not anonymous.
 - Example data is fictional. Never put real records, even redacted ones, in issues, pull requests or examples.
 
