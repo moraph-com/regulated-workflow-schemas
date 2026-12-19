@@ -3,6 +3,13 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `rws-redact` fixes from an independent review: a value that isn't a JSON object (`null`, a number, a string, an
+  array) is refused even with `--schema`, instead of printing `"[redacted]"` and exiting 0. A failure to write the
+  output (a full disk) is one line and exit code 2, not a stack trace. File names in messages show control characters
+  as escapes.
+
 ## 0.9.0 (2026-12-20)
 
 - `rws-redact` prints a record, or JSON Lines of records, with its sensitive fields replaced, as `redact()` does.

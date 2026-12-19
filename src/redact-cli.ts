@@ -32,6 +32,15 @@ async function write(text: string): Promise<void> {
   if (!process.stdout.write(text)) await once(process.stdout, "drain");
 }
 
+/** A file name or option on one line: control characters (a newline could fake a line of output) shown as escapes. */
+const oneLine = (s: string) => s.replace(/\p{Cc}/gu, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/** The redacted copy of one parsed value, which must be a JSON object: anything else isn't a record. */
+function redactOne(value: unknown, options: RedactOptions): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError("not a JSON object");
+  return redact(value, options);
+}
+
 /** Why a record couldn't be redacted, in words that never quote the record. */
 function problem(e: unknown): string {
   if (e instanceof SyntaxError) return "not valid JSON";
@@ -66,7 +75,7 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   if (values.schema !== undefined && !isRecordType(values.schema)) {
-    process.stderr.write(`Unknown --schema ${values.schema}. Use one of: ${RECORD_TYPES.join(", ")}\n`);
+    process.stderr.write(`Unknown --schema ${oneLine(values.schema)}. Use one of: ${RECORD_TYPES.join(", ")}\n`);
     return 2;
   }
   const options: RedactOptions = {
@@ -74,12 +83,12 @@ async function main(argv: string[]): Promise<number> {
     ...(values["personal-only"] ? { sensitivity: ["personal"] as const } : {}),
   };
   const [file] = positionals as [string];
-  const name = file === "-" ? "standard input" : file;
+  const name = file === "-" ? "standard input" : oneLine(file);
 
   if (!values.jsonl) {
     let out: string;
     try {
-      out = JSON.stringify(redact(JSON.parse(readText(file)) as unknown, options), null, 2);
+      out = JSON.stringify(redactOne(JSON.parse(readText(file)) as unknown, options), null, 2);
     } catch (e) {
       const code = (e as NodeJS.ErrnoException).code;
       process.stderr.write(
@@ -97,7 +106,7 @@ async function main(argv: string[]): Promise<number> {
       if (!text.trim()) continue;
       let out: string;
       try {
-        out = JSON.stringify(redact(JSON.parse(text) as unknown, options));
+        out = JSON.stringify(redactOne(JSON.parse(text) as unknown, options));
       } catch (e) {
         process.stderr.write(`${name}:${line}: ${problem(e)}; line left out\n`);
         failed = true;
@@ -115,10 +124,12 @@ async function main(argv: string[]): Promise<number> {
   return failed ? 2 : 0;
 }
 
-// A reader that stops early (`rws-redact --jsonl export.jsonl | head`) closes the pipe: exit quietly, not with 0.
+// A reader that stops early (`rws-redact --jsonl export.jsonl | head`) closes the pipe: exit quietly, not with 0. Any
+// other output failure (a full disk) is reported in one line, with exit code 2, never a stack trace.
 process.stdout.on("error", (err: NodeJS.ErrnoException) => {
   if (err.code === "EPIPE") process.exit(141);
-  throw err;
+  process.stderr.write(`can't write the output${err.code ? ` (${err.code})` : ""}\n`);
+  process.exit(2);
 });
 
 void main(process.argv.slice(2)).then((code) => {

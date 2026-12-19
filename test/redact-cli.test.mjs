@@ -47,6 +47,25 @@ test("rws-redact --jsonl prints each record on a line and never prints one it ca
   assert.doesNotMatch(r.stdout + r.stderr, /Jane Secret/);
 });
 
+test("rws-redact refuses a value that isn't a record, even with --schema", () => {
+  const r = run(
+    ["--schema", "board-action", "--jsonl", "-"],
+    'null\n42\n"Jane Secret"\n[{}]\n{"recordType":"board-action"}\n',
+  );
+  assert.equal(r.status, 2);
+  assert.deepEqual(r.stdout.trim().split("\n"), ['{"recordType":"board-action"}']);
+  assert.equal(r.stderr.match(/not a JSON object; line left out/g)?.length, 4);
+  assert.doesNotMatch(r.stdout + r.stderr, /Jane Secret/);
+  const one = run(["--schema", "board-action", "-"], '"Jane Secret"');
+  assert.deepEqual([one.status, one.stdout], [2, ""]);
+});
+
+test("rws-redact shows control characters in a file name as escapes", () => {
+  const r = run(["a\nfake: line.json"]);
+  assert.equal(r.status, 2);
+  assert.equal(r.stderr, "a\\u000afake: line.json: file not found\n");
+});
+
 test("rws-redact exits 2 on usage and read errors, without printing the record", () => {
   assert.equal(run([]).status, 2);
   assert.equal(run([fall, fall]).status, 2);
