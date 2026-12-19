@@ -5,6 +5,9 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- `redact(record)` returns a copy of a record with every field the schema marks `x-sensitivity` (personal data and
+  narrative) replaced by `"[redacted]"`, for logs, support tickets and demos. Options choose the levels and the
+  replacement. Fields the schema doesn't describe, extensions included, are replaced too.
 - Development: built and type-checked with TypeScript 6.0, as mcp-worker-kit is. The package's code and types are
   unchanged.
 

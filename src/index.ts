@@ -23,6 +23,8 @@ import { RECORD_TYPES, isRecordType, schemas, type RecordType } from "./schemas.
 export { RECORD_TYPES, commonSchema, isRecordType, schemas, type JsonSchema, type RecordType } from "./schemas.js";
 import type { BoardAction, PatientSafetyIncident, PermitApplication, VendorRiskReview } from "../types/index.js";
 export { RULES, RULE_DOCS, type RuleCheck, type RuleError } from "./rules.js";
+import { redactRecord, type RedactOptions } from "./redact.js";
+export type { RedactOptions, Sensitivity } from "./redact.js";
 
 /** One problem with a record. */
 export interface ValidationError {
@@ -395,4 +397,28 @@ declare const checked: unique symbol;
  */
 interface Checked {
   readonly [checked]: true;
+}
+
+/**
+ * A copy of `record` with its sensitive fields replaced, for logs, support tickets, demos and test data. Each value
+ * at a field the schema marks `x-sensitivity` (`personal`, `free-text`, or the levels in `options.sensitivity`) becomes
+ * `options.replacement` (`"[redacted]"` by default), whatever its type. Fields the schema doesn't describe, such as
+ * extensions, are replaced too, since nothing says what they hold. The record itself is never changed.
+ *
+ * The copy usually no longer validates (a date or a number may now be a string). Redaction only covers fields; values
+ * that aren't marked can still identify someone in context, such as an event date or a facility.
+ *
+ * @throws TypeError when the format isn't given and can't be detected from `$schema` or `recordType`.
+ *
+ * @example
+ * ```ts
+ * console.log(JSON.stringify(redact(record))); // names, emails and narrative become "[redacted]"
+ * ```
+ */
+export function redact<T>(record: T, options: RedactOptions = {}): T {
+  const recordType = options.recordType != null ? options.recordType : detectRecordType(record);
+  if (!isRecordType(recordType)) throw new TypeError("redact: the record's format isn't given and can't be detected.");
+  const levels = options.sensitivity ?? (["personal", "free-text"] as const);
+  const replacement = "replacement" in options ? options.replacement : "[redacted]";
+  return redactRecord(record, recordType, levels, replacement) as T;
 }
