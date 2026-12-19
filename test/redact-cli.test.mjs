@@ -2,7 +2,7 @@
 // be redacted (never printed, not even in error messages), and usage errors.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -98,6 +98,31 @@ test("both commands escape C1 controls and line separators in names, not only AS
     assert.match(out, /a\\u009b2Jb\\u2028c\.json/, cli);
     assert.doesNotMatch(out, /[\u009b\u2028]/, cli);
   }
+});
+
+test("rws-redact answers --help and refuses an unknown option or a missing JSON Lines file", () => {
+  const help = run(["--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /^Usage: rws-redact/);
+  const unknown = run(["--nope", fall]);
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.stderr, /Usage: rws-redact/);
+  const missing = run(["--jsonl", "no-such-export.jsonl"]);
+  assert.deepEqual([missing.status, missing.stderr], [2, "no-such-export.jsonl: file not found\n"]);
+});
+
+test("rws-redact exits quietly with 141 when its output pipe closes early", async () => {
+  const record = JSON.stringify(JSON.parse(readFileSync(join(root, fall), "utf8")));
+  const dir = mkdtempSync(join(tmpdir(), "rws-redact-epipe-"));
+  const file = join(dir, "many.jsonl");
+  writeFileSync(file, `${Array(5000).fill(record).join("\n")}\n`);
+  const child = spawn(process.execPath, ["dist/redact-cli.js", "--jsonl", file], { cwd: root });
+  let stderr = "";
+  child.stderr.on("data", (d) => (stderr += d));
+  child.stdout.once("data", () => child.stdout.destroy());
+  const [code, signal] = await new Promise((resolve) => child.on("close", (c, s) => resolve([c, s])));
+  rmSync(dir, { recursive: true });
+  assert.deepEqual([code, signal, stderr], [141, null, ""]);
 });
 
 test("rws-redact is installed as a command", () => {
