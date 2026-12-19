@@ -5,6 +5,9 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- `rws-validate` reports a failure to write its output other than a closed pipe (a full disk) in one line with exit
+  code 2, as `rws-redact` does, instead of crashing with a stack trace. Tests cover `--help`, an unknown option and a
+  missing JSON Lines file.
 - Tests for `rws-redact`'s `--help`, an unknown option, a missing JSON Lines file, and its exit code 141 when the
   reader closes the output early.
 - Tests for five cross-field rules no example exercised (`quorum-consistent`, `recused-not-acting`,
