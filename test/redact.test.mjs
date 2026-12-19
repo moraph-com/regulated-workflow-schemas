@@ -2,7 +2,10 @@
 // leaving the record it was given unchanged.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { RECORD_TYPES, commonSchema, redact, schemas } from "../dist/index.js";
 
 const example = (type, name) =>
@@ -184,4 +187,41 @@ test("bundles/sensitive-fields.json lists exactly what redact replaces in the ex
     }
   }
   assert.ok(compared > 50, `only ${compared} listed fields found in the examples`);
+});
+
+test("the README's Python redaction gives what redact() gives, on every valid example", (t) => {
+  if (spawnSync("python3", ["--version"]).status !== 0) return t.skip("python3 isn't installed");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const snippet = readme
+    .split("```python\n")
+    .slice(1)
+    .map((b) => b.split("```")[0])
+    .find((b) => b.includes("sensitive-fields.json"));
+  assert.ok(snippet, "the README has the Python redaction example");
+  const dir = mkdtempSync(join(tmpdir(), "rws-py-"));
+  try {
+    writeFileSync(
+      join(dir, "sensitive-fields.json"),
+      readFileSync(new URL("../bundles/sensitive-fields.json", import.meta.url)),
+    );
+    const script =
+      snippet.replace('open("bundles/sensitive-fields.json")', 'open("sensitive-fields.json")') +
+      "\nprint(json.dumps(record))\n";
+    writeFileSync(join(dir, "redact.py"), script);
+    let compared = 0;
+    for (const type of RECORD_TYPES) {
+      const examples = new URL(`../examples/${type}/`, import.meta.url);
+      for (const name of readdirSync(examples).filter((n) => n.startsWith("valid-"))) {
+        writeFileSync(join(dir, "my-record.json"), JSON.stringify(example(type, name)));
+        const r = spawnSync("python3", ["-I", "redact.py"], { cwd: dir, encoding: "utf8" });
+        assert.equal(r.status, 0, r.stderr);
+        const { extensions: _, ...js } = redact(example(type, name));
+        assert.deepEqual(JSON.parse(r.stdout), js, `${type} ${name}`);
+        compared++;
+      }
+    }
+    assert.ok(compared >= 8);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
