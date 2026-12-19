@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.11.0 (2026-12-20)
 
 - `bundles/sensitive-fields.json` lists every field marked `x-sensitivity`, per format and level, as JSON Pointers, so
   a program in any language can redact records without walking the schemas. The README shows it in Python. It is
