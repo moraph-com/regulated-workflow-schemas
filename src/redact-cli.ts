@@ -38,7 +38,8 @@ async function write(text: string): Promise<void> {
 }
 
 /** A file name or option on one line: control characters (a newline could fake a line of output) shown as escapes. */
-const oneLine = (s: string) => s.replace(/\p{Cc}/gu, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const oneLine = (s: string) =>
+  s.replace(/[\p{Cc}\u2028\u2029]/gu, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 /** The redacted copy of one parsed value, which must be a JSON object: anything else isn't a record. */
 function redactOne(value: unknown, options: RedactOptions): unknown {

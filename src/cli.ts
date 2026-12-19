@@ -75,7 +75,7 @@ function expand(arg: string): string[] {
  */
 function oneLine(s: string): string {
   // eslint-disable-next-line no-control-regex
-  return s.replace(/[\u0000-\u001f\u007f]/g, (c) => {
+  return s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (c) => {
     const named: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\t" };
     return named[c] ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`;
   });
@@ -231,11 +231,13 @@ async function main(argv: string[]): Promise<number> {
   const jsonl = !!values.jsonl;
 
   // Each result is printed as it comes; only the counts are kept for the summary and the exit code. With --summary,
-  // problems are also counted by kind: where (array positions as *), the message and which check.
-  // At most MAX_KINDS kinds are kept, so a huge export can't fill memory; the rest are counted together.
+  // problems are also counted by kind: where (array positions as *), which check, and for a missing field its name.
+  // Kinds are built from those data-free parts only, never from a message that can quote the record (an unknown field
+  // name, an id), so a few thousand distinct values can't crowd out the common problems. Each kind keeps one example
+  // message, cut short, and at most MAX_KINDS kinds are kept, so memory stays flat.
   const MAX_KINDS = 1000;
-  const kinds = new Map<string, { count: number }>();
-  let otherKinds = 0;
+  const kinds = new Map<string, { count: number; example: string }>();
+  let otherProblems = 0;
   let total = 0;
   let valid = 0;
   let unread = 0;
@@ -261,11 +263,13 @@ async function main(argv: string[]): Promise<number> {
         await write(oneLine(`    ${e.path || "/"} ${e.message} [${e.source}:${e.keyword}]`) + "\n");
       if (values.summary)
         for (const e of r.errors) {
-          const key = `${(e.path || "/").replace(/\/\d+(?=\/|$)/g, "/*")} ${e.message} [${e.source}:${e.keyword}]`;
+          const where = (e.path || "/").replace(/\/\d+(?=\/|$)/g, "/*");
+          // A required field's name comes from the schema, not the record, so it can tell kinds apart safely.
+          const key = `${where} [${e.source}:${e.keyword}]${e.keyword === "required" ? ` ${e.message}` : ""}`;
           const kind = kinds.get(key);
           if (kind) kind.count++;
-          else if (kinds.size < MAX_KINDS) kinds.set(key, { count: 1 });
-          else otherKinds++;
+          else if (kinds.size < MAX_KINDS) kinds.set(key, { count: 1, example: e.message.slice(0, 200) });
+          else otherProblems++;
         }
     }
   };
@@ -284,9 +288,16 @@ async function main(argv: string[]): Promise<number> {
   if (values.summary && !values.json && kinds.size) {
     const top = [...kinds].sort((a, b) => b[1].count - a[1].count).slice(0, 10);
     await write("\nMost common problems:\n");
-    for (const [key, { count }] of top) await write(oneLine(`${String(count).padStart(7)} × ${key}`) + "\n");
-    const more = kinds.size - top.length + (otherKinds ? 1 : 0);
-    if (more) await write(`        and ${more}${otherKinds ? "+" : ""} more kinds\n`);
+    for (const [key, { count, example }] of top) {
+      const [where = "", check = ""] = key.split(" ");
+      const eg = check === "[schema:required]" ? "" : "e.g. ";
+      await write(oneLine(`${String(count).padStart(7)} × ${where} ${check} ${eg}${example}`) + "\n");
+    }
+    const more = [...kinds.values()].reduce((n, k) => n + k.count, 0) - top.reduce((n, [, k]) => n + k.count, 0);
+    if (more || otherProblems)
+      await write(
+        `        and ${more + otherProblems} more problems of ${kinds.size - top.length}${otherProblems ? "+" : ""} other kinds\n`,
+      );
   }
   if (unread) return 2;
   return valid === total ? 0 : 1;

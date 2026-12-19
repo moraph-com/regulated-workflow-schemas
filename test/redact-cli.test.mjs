@@ -91,6 +91,15 @@ test("both commands print the package version", () => {
   }
 });
 
+test("both commands escape C1 controls and line separators in names, not only ASCII controls", () => {
+  for (const cli of ["dist/cli.js", "dist/redact-cli.js"]) {
+    const r = spawnSync(process.execPath, [cli, "a\u009b2Jb\u2028c.json"], { cwd: root, encoding: "utf8" });
+    const out = r.stdout + r.stderr;
+    assert.match(out, /a\\u009b2Jb\\u2028c\.json/, cli);
+    assert.doesNotMatch(out, /[\u009b\u2028]/, cli);
+  }
+});
+
 test("rws-redact is installed as a command", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.equal(pkg.bin["rws-redact"], "./dist/redact-cli.js");
