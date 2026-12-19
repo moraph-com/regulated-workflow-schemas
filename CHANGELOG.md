@@ -5,6 +5,9 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- Tests for five cross-field rules no example exercised (`quorum-consistent`, `recused-not-acting`,
+  `outcome-matches-motions`, `decided-has-outcome`, `history-in-order`): each is broken alone and must be the one
+  reported.
 - CONTRIBUTING: the steps for a schema change now work (every `$id` moves together, versioning before regenerating),
   and name the Python checks and the commit-message check CI runs. The pull request template includes
   `npm run bundles`. README and GOVERNANCE agree on what a breaking change is.

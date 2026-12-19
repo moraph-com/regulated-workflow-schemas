@@ -332,3 +332,33 @@ test("isValid() answers as validate() does, for the format asked about", () => {
   // From JavaScript the format can be missing (an absent query parameter): that is never "any format".
   for (const missing of [undefined, null]) assert.equal(isValid(action, missing), false);
 });
+
+// Cross-field rules a coverage run found untested: each is broken alone in a valid example, and exactly that rule
+// must be reported.
+test("rules no example exercised: each reported alone when broken", () => {
+  const read = (p) => JSON.parse(readFileSync(new URL(`../examples/${p}`, import.meta.url), "utf8"));
+  const board = () => read("board-action/valid-council-contract-award.json");
+  const cases = [
+    ["quorum-consistent", "/meeting/quorum/present", (r) => (r.meeting.quorum.present = 9)],
+    ["recused-not-acting", "/motions/0/secondedBy", (r) => (r.motions[0].secondedBy = "m4")],
+    ["outcome-matches-motions", "/outcome/result", (r) => (r.outcome.result = "approved-as-amended")],
+    ["decided-has-outcome", "/outcome", (r) => delete r.outcome],
+  ];
+  for (const [rule, path, breakIt] of cases) {
+    const r = board();
+    breakIt(r);
+    const errors = validate(r).errors.filter((e) => e.source === "rule");
+    assert.deepEqual(
+      errors.map((e) => [e.keyword, e.path]),
+      [[rule, path]],
+      `${rule}: ${JSON.stringify(errors)}`,
+    );
+  }
+  const review = read("vendor-risk-review/valid-payroll-provider.json");
+  [review.auditTrail[0], review.auditTrail[1]] = [review.auditTrail[1], review.auditTrail[0]];
+  const errors = validate(review).errors.filter((e) => e.source === "rule");
+  assert.deepEqual(
+    errors.map((e) => [e.keyword, e.path]),
+    [["history-in-order", "/auditTrail/1/at"]],
+  );
+});
