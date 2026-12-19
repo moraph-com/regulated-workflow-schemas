@@ -5,6 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- Tests for `rws-redact`'s `--help`, an unknown option, a missing JSON Lines file, and its exit code 141 when the
+  reader closes the output early.
 - Tests for five cross-field rules no example exercised (`quorum-consistent`, `recused-not-acting`,
   `outcome-matches-motions`, `decided-has-outcome`, `history-in-order`): each is broken alone and must be the one
   reported.
