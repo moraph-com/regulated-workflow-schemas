@@ -145,3 +145,43 @@ test("redact replaces every marked field present in the examples", () => {
   }
   assert.ok(checked > 50, `only ${checked} marked fields found in the examples`);
 });
+
+test("bundles/sensitive-fields.json lists exactly what redact replaces in the examples", () => {
+  // The same answer two ways: the generated list for other languages, and redact() itself.
+  const fields = JSON.parse(readFileSync(new URL("../bundles/sensitive-fields.json", import.meta.url), "utf8"));
+  const matches = (pattern, path) => {
+    const a = pattern.split("/");
+    const b = path.split("/");
+    return a.length === b.length && a.every((x, i) => x === "*" || x === b[i]);
+  };
+  let compared = 0;
+  for (const type of RECORD_TYPES) {
+    const listed = [...fields[type].personal, ...fields[type]["free-text"]];
+    const dir = new URL(`../examples/${type}/`, import.meta.url);
+    for (const name of readdirSync(dir).filter((n) => n.startsWith("valid-"))) {
+      const flat = (v, p = "") =>
+        v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => flat(x, `${p}/${k}`)) : [[p, v]];
+      // Leaves redact replaced, and the deepest replaced ancestors (a marked object comes back as one string).
+      const replaced = flat(redact(example(type, name)))
+        .filter(([, v]) => v === "[redacted]")
+        .map(([p]) => p);
+      // extensions is replaced whole because nothing describes its content; the list says so instead of naming it.
+      for (const p of replaced.filter((x) => !/(^|\/)extensions(\/|$)/.test(x)))
+        assert.ok(
+          listed.some((l) => matches(l, p)),
+          `${type} ${name}: ${p} isn't listed`,
+        );
+      for (const l of listed)
+        for (const [p] of flat(example(type, name)))
+          if (
+            l.split("/").every((x, i) => x === "*" || x === p.split("/")[i]) &&
+            p.split("/").length >= l.split("/").length
+          ) {
+            const at = p.split("/").slice(0, l.split("/").length).join("/");
+            assert.ok(replaced.includes(at), `${type} ${name}: ${at} is listed but not redacted`);
+            compared++;
+          }
+    }
+  }
+  assert.ok(compared > 50, `only ${compared} listed fields found in the examples`);
+});

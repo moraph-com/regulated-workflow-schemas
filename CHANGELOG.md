@@ -3,6 +3,12 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `bundles/sensitive-fields.json` lists every field marked `x-sensitivity`, per format and level, as JSON Pointers, so
+  a program in any language can redact records without walking the schemas. The README shows it in Python. It is
+  generated with the bundles and checked to match what `redact()` replaces in every valid example.
+
 ## 0.10.0 (2026-12-20)
 
 - `rws-validate --version` and `rws-redact --version` (`-v`) print the package version.
