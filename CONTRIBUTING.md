@@ -52,11 +52,13 @@ All example data must be fictional. Don't paste real records, even redacted ones
 - `schemas/`: the JSON Schemas, the source of truth.
 - `scripts/build-generated.mjs`: bundles the schemas into `src/generated/` and precompiles them into standalone
   validators, so the library needs neither file access nor `eval` at run time.
-- `src/index.ts` (`validate`, error messages), `src/rules.ts` (cross-field rules), `src/schemas.ts`, `src/ajv.ts`
-  (`createAjv`, a separate entry point), `src/cli.ts` (`rws-validate`), `src/jsonl.ts` (its streaming JSON Lines
-  reader).
+- `src/index.ts` (`validate`, `redact`, error messages), `src/rules.ts` (cross-field rules), `src/redact.ts` (the
+  redaction walk), `src/schemas.ts`, `src/ajv.ts` (`createAjv`, a separate entry point), `src/cli.ts`
+  (`rws-validate`), `src/redact-cli.ts` (`rws-redact`), `src/jsonl.ts` (the commands' input reader: whole files and
+  streaming JSON Lines).
 - `scripts/build-types.mjs`, `scripts/build-bundles.mjs` and `scripts/build-docs.mjs`: generate `types/`, `bundles/`
-  and `docs/` from the schemas.
+  and `docs/` from the schemas. `bundles/` includes `sensitive-fields.json`, the redaction paths for other languages, so
+  a new or changed `x-sensitivity` mark needs `npm run bundles` too.
 - `test/`: Node's built-in test runner; `npm test` builds first.
 
 ## Dependencies
