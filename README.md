@@ -47,7 +47,7 @@ software: for an examiner, an accreditor, a records request, a migration or a me
 - **Field-by-field documentation** for every format, generated into [`docs/`](docs/) and checked in CI.
 - **Cross-field rules** JSON Schema can't express (tallies, quorum, status history order, date order, near-miss harm), in the JavaScript validator.
 - **`validate()` library** with precompiled validators: no file system access and no `eval`, so it runs in Node.js 22+, browsers and Cloudflare Workers.
-- **`rws-validate` command line** with `--schema`, `--schema-only`, `--json`, `--jsonl` (JSON Lines exports, each record reported with its line number), `--quiet` and `--github` (annotations on pull requests), reading files or standard input. Also a [pre-commit](https://pre-commit.com) hook.
+- **`rws-validate` command line** with `--schema`, `--schema-only`, `--json`, `--jsonl` (JSON Lines exports, each record reported with its line number), `--quiet`, `--summary` (the most common problems, counted) and `--github` (annotations on pull requests), reading files or standard input. Also a [pre-commit](https://pre-commit.com) hook.
 - **TypeScript types** generated from the schemas (`@moraph/regulated-workflow-schemas/types`).
 - **Fictional example records**, valid and invalid with expected errors, under [`examples/`](examples/).
 - **Privacy annotations** (`x-sensitivity: personal | free-text`) on every sensitive field, and **redaction** that uses them: `redact()` in JavaScript and the `rws-redact` command print a record with those fields replaced.
@@ -202,7 +202,8 @@ Use bundles for every format or plain schemas for every format, and don't mix th
 shares its record schema's `$id`, so a bundle and the same format's plain schema can't both be loaded (Ajv and
 @hyperjump/json-schema both refuse). A bundle also carries `common.schema.json`'s `$id`, so Ajv refuses
 `common.schema.json` added after a bundle. Loading all four bundles together is fine. Each `$id` is the raw GitHub URL of the
-schema file at the release tag where that version was published, for example:
+schema file at the release tag where that version was published, for example (the tag is this repository's release,
+`vX.Y.Z` of the package, not the schema's `schemaVersion`; today every schema is still the one released in v0.1.0):
 
 ```
 https://raw.githubusercontent.com/moraph-com/regulated-workflow-schemas/v0.1.0/schemas/board-action.schema.json
@@ -245,14 +246,23 @@ The schemas use one annotation keyword beyond the standard, `x-sensitivity` (`pe
 fields that hold personal data or narrative. Validators ignore it; export and redaction tools can use it.
 
 To redact in another language, `bundles/sensitive-fields.json` lists every marked field per format and level, as a
-JSON Pointer with `*` for each item of an array. Replace the whole value at each path; drop `extensions` and any field
-the schema doesn't describe (or validate first), since nothing says what they hold. In Python:
+JSON Pointer with `*` for each item of an array. Replace the whole value at each path, and `extensions`, whose content
+nothing describes. Validate the record first and redact only a valid one: in an invalid record, data can sit in a
+field the list can't name (an unknown field, or text where a person belongs). In Python, with the same `jsonschema` as
+above:
 
 ```python
 import json
+from jsonschema import Draft202012Validator
 
 fields = json.load(open("bundles/sensitive-fields.json"))
 record = json.load(open("my-record.json"))
+
+schema = json.load(open(f"bundles/{record['recordType']}.schema.json"))
+validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+if any(validator.iter_errors(record)):
+    raise SystemExit("my-record.json isn't valid: fix it before redacting")
+
 
 def redact(value, path):
     if not path:
@@ -264,10 +274,12 @@ def redact(value, path):
         return {**value, key: redact(value[key], rest)}
     return value
 
+
 for level in ("personal", "free-text"):
     for pointer in fields[record["recordType"]][level]:
         record = redact(record, pointer.split("/")[1:])
-record.pop("extensions", None)
+if "extensions" in record:
+    record["extensions"] = "[redacted]"
 ```
 
 #### JavaScript and TypeScript
@@ -306,7 +318,8 @@ history must end at the current status. Each format's docs list its rules. Error
   checking against either.
 - `redact(record)` returns a copy with every `x-sensitivity` field replaced by `"[redacted]"`, for logs, support
   tickets and demos (see [Privacy](#privacy)). `{ sensitivity: ["personal"] }` keeps narrative, and `{ replacement }`
-  sets what goes in. The record itself is never changed.
+  sets what goes in. The record itself is never changed. The copy is for people to read, not a valid record: a
+  person, a date or `extensions` becomes a string.
 - `schemas`, `commonSchema` and `RULE_DOCS` export the schemas (read-only) and the rule descriptions.
 - `createAjv()` from `@moraph/regulated-workflow-schemas/ajv` returns an [Ajv](https://ajv.js.org) instance with every
   schema loaded, for compiling your own schemas against the common definitions.
@@ -329,20 +342,20 @@ npx rws-validate -q --summary --jsonl export.jsonl  # and which problems are mos
 npx rws-validate --github records/*.json     # in GitHub Actions: problems show on the files in the pull request
 ```
 
-| Option            | Meaning                                                                         |
-| ----------------- | ------------------------------------------------------------------------------- |
-| `--schema <type>` | Check against this format instead of detecting it                               |
-| `--schema-only`   | Check JSON Schema only; skip the cross-field rules                              |
-| `--json`          | Print an array of results, one per record, for other tools                      |
-| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                       |
-| `--github`        | Also print GitHub Actions error annotations (not with `--json`)                 |
-| `-q`, `--quiet`   | Print only problems and the summary, not each valid record (not with `--json`)  |
-| `--summary`       | End with the most common problems and how often each occurs (not with `--json`) |
-| `-v`, `--version` | Print the version                                                               |
+| Option            | Meaning                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `--schema <type>` | Check against this format instead of detecting it                                   |
+| `--schema-only`   | Check JSON Schema only; skip the cross-field rules                                  |
+| `--json`          | Print an array of results, one per record, for other tools                          |
+| `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                           |
+| `--github`        | Also print GitHub Actions error annotations (not with `--json`)                     |
+| `-q`, `--quiet`   | Print only problems and the final counts, not each valid record (not with `--json`) |
+| `--summary`       | End with the most common problems and how often each occurs (not with `--json`)     |
+| `-v`, `--version` | Print the version                                                                   |
 
 To share a record without its personal data, in a support ticket or a demo, `rws-redact` prints it with every
 personal and free-text field replaced (`redact()` in JavaScript; see [Privacy](#privacy)). A record it can't read or
-redact is never printed, and the exit code is 2:
+redact is never printed, and the exit code is 2. The output is for people to read; it no longer validates:
 
 ```sh
 npx rws-redact my-record.json > shareable.json
@@ -433,8 +446,8 @@ Each schema is versioned on its own with [semantic versioning](https://semver.or
   patterns, new cross-field rules).
 
 Repository releases are tagged `vX.Y.Z`, and each schema's `$id` points at the tag where that version was published, so
-an `$id` always refers to fixed content. Before 1.0, minor versions may also include breaking changes; the
-[changelog](CHANGELOG.md) will say so. How changes are decided is described in [GOVERNANCE.md](GOVERNANCE.md).
+an `$id` always refers to fixed content. Before 1.0, a minor release of the package, or a minor version of a schema,
+may also include breaking changes; the [changelog](CHANGELOG.md) will say so. How changes are decided is described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ### Proposing a change
 

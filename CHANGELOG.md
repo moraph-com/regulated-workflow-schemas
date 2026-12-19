@@ -3,6 +3,18 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- **Fixed: the README's Python redaction example could let personal data through.** It redacted any record, so in an
+  invalid one a field the list can't name (an unknown field, or text where a person belongs) came out unchanged. It now
+  validates the record against its bundle first and refuses an invalid one, as `redact()` fails closed, and it replaces
+  `extensions` instead of dropping it, as `rws-redact` does. If you copied it, update your copy.
+  `test/python/check_redaction.py` (run by `npm run test:python` and CI) runs the snippet from the README on every
+  example and on planted leaks: a valid record must match `rws-redact` and an invalid one must be refused. Found by an
+  independent review of the README.
+- README: a redacted record is for people to read and no longer validates; the `$id` tag is the package release, not
+  `schemaVersion`; `-q` prints the final counts; `--summary` is in Features.
+
 ## 0.12.1 (2026-12-20)
 
 - `rws-validate --summary` fixes from an independent review: problems are grouped by data-free parts (where, which
