@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.12.2 (2026-12-20)
 
 - **Fixed: the README's Python redaction example could let personal data through.** It redacted any record, so in an
   invalid one a field the list can't name (an unknown field, or text where a person belongs) came out unchanged. It now
