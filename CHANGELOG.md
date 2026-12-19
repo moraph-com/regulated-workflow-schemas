@@ -3,10 +3,12 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.12.0 (2026-12-20)
 
 - `rws-validate --summary` ends with the most common problems and how often each occurs, with array positions folded
   together (`/motions/*`), so a large export's systematic problems stand out. It keeps at most 1,000 kinds in memory.
+- The README's TypeScript example shows `redact()`, and is type-checked with it.
+- SECURITY.md counts a redaction leak as a vulnerability, and CONTRIBUTING lists the redaction files.
 
 ## 0.11.1 (2026-12-20)
 
