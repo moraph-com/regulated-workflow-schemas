@@ -3,6 +3,11 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- A test runs the README's Python redaction example on every valid example and requires the same result as
+  `redact()`, so the example can't go stale. It is skipped where Python isn't installed.
+
 ## 0.11.0 (2026-12-20)
 
 - `bundles/sensitive-fields.json` lists every field marked `x-sensitivity`, per format and level, as JSON Pointers, so
