@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.12.3 (2026-12-20)
 
 - `rws-validate` reports a failure to write its output other than a closed pipe (a full disk) in one line with exit
   code 2, as `rws-redact` does, instead of crashing with a stack trace. Tests cover `--help`, an unknown option and a
