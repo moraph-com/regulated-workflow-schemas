@@ -3,7 +3,7 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
-## Unreleased
+## 0.7.0 (2026-12-19)
 
 - `rws-validate -q` (`--quiet`) prints only the records with problems and the summary, not a line for each valid
   record: easier to read for a large JSON Lines export.
