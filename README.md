@@ -47,10 +47,11 @@ software: for an examiner, an accreditor, a records request, a migration or a me
 - **Field-by-field documentation** for every format, generated into [`docs/`](docs/) and checked in CI.
 - **Cross-field rules** JSON Schema can't express (tallies, quorum, status history order, date order, near-miss harm), in the JavaScript validator.
 - **`validate()` library** with precompiled validators: no file system access and no `eval`, so it runs in Node.js 22+, browsers and Cloudflare Workers.
-- **`rws-validate` command line** with `--schema`, `--schema-only`, `--json` and `--jsonl` (JSON Lines exports, each record reported with its line number), reading files or standard input.
+- **`rws-validate` command line** with `--schema`, `--schema-only`, `--json`, `--jsonl` (JSON Lines exports, each record reported with its line number), `--quiet` and `--github` (annotations on pull requests), reading files or standard input. Also a [pre-commit](https://pre-commit.com) hook.
 - **TypeScript types** generated from the schemas (`@moraph/regulated-workflow-schemas/types`).
 - **Fictional example records**, valid and invalid with expected errors, under [`examples/`](examples/).
-- **Privacy annotations** (`x-sensitivity: personal | free-text`) on every sensitive field.
+- **Privacy annotations** (`x-sensitivity: personal | free-text`) on every sensitive field, and **redaction** that uses them: `redact()` in JavaScript and the `rws-redact` command print a record with those fields replaced.
+- **Bundles for any language**: one self-contained schema per format under [`bundles/`](bundles/), checked with Python's `jsonschema` too.
 
 ### The formats
 
