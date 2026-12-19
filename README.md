@@ -160,7 +160,7 @@ Nothing is deployed: this repository ships a package and schema files.
 Work is tracked in this repository's [issues](https://github.com/moraph-com/regulated-workflow-schemas/issues), under the initiative [moraph-com/mcp-worker-kit#25](https://github.com/moraph-com/mcp-worker-kit/issues/25).
 
 - **Hierarchy:** Initiative > Epic > Feature / Task / Bug, built with sub-issues and GitHub issue types (no type labels). This repo's Epic: [Publish to npm and chart the path to 1.0](https://github.com/moraph-com/regulated-workflow-schemas/issues/8).
-- **Issue forms:** [Bug report](https://github.com/moraph-com/regulated-workflow-schemas/issues/new?template=bug-report.yml) and [Propose a field or schema](https://github.com/moraph-com/regulated-workflow-schemas/issues/new?template=propose-field-or-schema.yml). How proposals are decided is in [GOVERNANCE.md](GOVERNANCE.md).
+- **Issue forms:** [Report a bug](https://github.com/moraph-com/regulated-workflow-schemas/issues/new?template=bug-report.yml) and [Propose a field or format](https://github.com/moraph-com/regulated-workflow-schemas/issues/new?template=propose-field-or-schema.yml). How proposals are decided is in [GOVERNANCE.md](GOVERNANCE.md).
 - **Labels:** `needs-triage`, `needs-info`, `blocked`, `security`, `documentation`, `dependencies`, `good first issue`, `help wanted`, plus `area:schemas`, `area:validator`, `area:ci`, `area:release`.
 - **Board fields:** Status (Backlog, Ready, In progress, In review, Done), Priority (P0–P3), Size (XS–XL), Iteration (two weeks), Start and Target date, Platform, Area.
 - **Pull requests:** link the issue with `Closes #n` so merging moves it to Done. See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -446,8 +446,9 @@ Each schema is versioned on its own with [semantic versioning](https://semver.or
   patterns, new cross-field rules).
 
 Repository releases are tagged `vX.Y.Z`, and each schema's `$id` points at the tag where that version was published, so
-an `$id` always refers to fixed content. Before 1.0, a minor release of the package, or a minor version of a schema,
-may also include breaking changes; the [changelog](CHANGELOG.md) will say so. How changes are decided is described in [GOVERNANCE.md](GOVERNANCE.md).
+an `$id` always refers to fixed content. Before 1.0, a minor release of the package may include breaking changes to the
+library or the commands; the [changelog](CHANGELOG.md) will say so. A schema change that can make a valid record
+invalid is a major version of that schema, before 1.0 too ([GOVERNANCE.md](GOVERNANCE.md)). How changes are decided is described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ### Proposing a change
 

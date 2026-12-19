@@ -3,6 +3,12 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- CONTRIBUTING: the steps for a schema change now work (every `$id` moves together, versioning before regenerating),
+  and name the Python checks and the commit-message check CI runs. The pull request template includes
+  `npm run bundles`. README and GOVERNANCE agree on what a breaking change is.
+
 ## 0.12.2 (2026-12-20)
 
 - **Fixed: the README's Python redaction example could let personal data through.** It redacted any record, so in an

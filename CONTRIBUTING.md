@@ -7,9 +7,10 @@ secretaries, and the people who build their software. Everyone taking part is ex
 
 ## Before you start
 
-For anything beyond a typo, open an issue first with the
+For a schema change, open an issue first with the
 [proposal template](https://github.com/moraph-com/regulated-workflow-schemas/issues/new?template=propose-field-or-schema.yml)
-so we can agree on the shape before you write it. Good proposals:
+so we can agree on the shape before you write it. For a bug in the validator or the commands, a
+[bug report](https://github.com/moraph-com/regulated-workflow-schemas/issues/new?template=bug-report.yml) is enough. Good proposals:
 
 - describe the workflow and who needs the data;
 - cite the public standard, regulation or common practice behind it;
@@ -40,10 +41,22 @@ so we can agree on the shape before you write it. Good proposals:
 1. Edit the schema in `schemas/`.
 2. Add or update examples in `examples/<format>/`: `valid-*.json` must pass; each `invalid-*.json` needs an
    `invalid-*.expect.json` with the reason and the exact list of errors it must produce (`source`, `keyword`, `path`).
-3. Run `npm run types && npm run bundles && npm run docs` and commit the regenerated `types/`, `bundles/` and `docs/`.
-4. Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` (or `npm run format` to fix).
-5. Bump the schema's `schemaVersion`, move its `$id` to the tag of the release that will carry the change, and add a
-   line to `CHANGELOG.md`. A test fails while a schema differs from the file at the tag its `$id` names.
+3. Version it, in the same pull request (ask in the issue which release will carry it if it isn't clear):
+   - Move **every** schema's `$id`, `common.schema.json` included, to that release's tag (`.../vX.Y.Z/schemas/...`).
+     They move together because each record schema reaches the shared definitions through
+     `common.schema.json#/$defs/...`, which resolves against its own `$id`. A test fails while a schema differs from the
+     file at the tag its `$id` names; a tag still to come is skipped, so the moved `$id`s pass until the release.
+   - Bump the changed schema's `schemaVersion` (it's a `const`) and the `schemaVersion` of its examples, and update any
+     test or README example that names the old version or `$id`.
+   - No schema has changed since v0.1.0, so expect to find a test or two the first time that this list misses.
+4. Add a line under `## Unreleased` in `CHANGELOG.md` (add the heading if there isn't one) saying what changed and
+   whether it can make a valid record invalid.
+5. Run `npm run types && npm run bundles && npm run docs` and commit the regenerated `types/`, `bundles/` and `docs/`.
+   They hold the `$id`s and versions, so run this after step 3.
+6. Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` (or `npm run format` to fix). With
+   Python and `pip install "jsonschema[format-nongpl]==4.25.1"`, `npm run test:python` checks the bundles and the
+   README's Python redaction as CI does. CI also checks the examples from the command line, the package contents
+   (`npm pack --dry-run`), and that no commit carries an AI `Co-Authored-By` or "Generated with" line.
 
 All example data must be fictional. Don't paste real records, even redacted ones.
 
