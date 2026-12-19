@@ -24,7 +24,7 @@ import { once } from "node:events";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, validate, type RecordType, type ValidationResult } from "./index.js";
-import { jsonlLines } from "./jsonl.js";
+import { jsonlLines, readText } from "./jsonl.js";
 
 const USAGE = `Usage: rws-validate [options] <file.json | ->...
 
@@ -59,22 +59,6 @@ function expand(arg: string): string[] {
   if (arg === "-" || !arg.includes("*") || fs.existsSync(arg)) return [arg];
   const matches = fs.globSync(arg).sort();
   return matches.length ? matches : [arg];
-}
-
-/**
- * Read a file's text, or standard input for `-`. A file that starts with a UTF-16 byte order mark (Windows PowerShell
- * 5.1 writes `>` and `Out-File` output that way) is read as UTF-16, little- or big-endian; anything else as UTF-8. The
- * byte order mark, UTF-8 ones included (common in files saved by Windows tools), is dropped.
- */
-function readText(file: string): string {
-  const bytes = fs.readFileSync(file === "-" ? 0 : file);
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) {
-    // An odd trailing byte can't be part of a UTF-16 character; drop it, as the --jsonl reader does.
-    const body = bytes.subarray(2, bytes.length - (bytes.length % 2));
-    return Buffer.from(body).swap16().toString("utf16le");
-  }
-  return bytes.toString("utf8").replace(/^\uFEFF/, "");
 }
 
 /**

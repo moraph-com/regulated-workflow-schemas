@@ -86,7 +86,8 @@ schemas/      The JSON Schemas: four record formats and common.schema.json
 docs/         Field-by-field documentation, generated from the schemas (npm run docs)
 types/        TypeScript types, generated from the schemas (npm run types)
 bundles/      One self-contained schema per format, common.schema.json embedded (npm run bundles)
-src/          Validator library (index, rules, schemas, ajv entry point), the rws-validate CLI and its JSON Lines reader
+src/          Validator library (index, rules, schemas, redaction, ajv entry point), the rws-validate and rws-redact
+              CLIs and their input reader
 scripts/      Build scripts for precompiled validators, types, bundles and docs, and the Markdown escaping they share
 examples/     Fictional valid and invalid records per format, with expected errors
 test/         node:test suites: schemas, validator, examples, CLI, docs/types sync, bundles, running without eval, Markdown
@@ -305,6 +306,16 @@ npx rws-validate --github records/*.json     # in GitHub Actions: problems show 
 | `--jsonl`         | Read JSON Lines: one record per line, blank lines skipped                      |
 | `--github`        | Also print GitHub Actions error annotations (not with `--json`)                |
 | `-q`, `--quiet`   | Print only problems and the summary, not each valid record (not with `--json`) |
+
+To share a record without its personal data, in a support ticket or a demo, `rws-redact` prints it with every
+personal and free-text field replaced (`redact()` in JavaScript; see [Privacy](#privacy)). A record it can't read or
+redact is never printed, and the exit code is 2:
+
+```sh
+npx rws-redact my-record.json > shareable.json
+npx rws-redact --personal-only my-record.json   # keep narrative, replace names and contact details
+npx rws-redact --jsonl export.jsonl > redacted.jsonl
+```
 
 To check records before they are committed, use the [pre-commit](https://pre-commit.com) hook. In your repository's
 `.pre-commit-config.yaml` (narrow `files` to where your records live, since the hook checks JSON files):

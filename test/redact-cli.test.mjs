@@ -1,0 +1,68 @@
+// Tests for the rws-redact command line: one record, standard input, --personal-only, JSON Lines with lines that can't
+// be redacted (never printed, not even in error messages), and usage errors.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const root = new URL("..", import.meta.url).pathname;
+const run = (args, input) =>
+  spawnSync(process.execPath, ["dist/redact-cli.js", ...args], { cwd: root, encoding: "utf8", input });
+const fall = "examples/patient-safety-incident/valid-inpatient-fall.json";
+
+test("rws-redact prints the record with sensitive fields replaced", () => {
+  const r = run([fall]);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.description, "[redacted]");
+  assert.equal(out.harm.assessedBy, "[redacted]");
+  assert.equal(out.recordType, "patient-safety-incident");
+  assert.doesNotMatch(r.stdout, /Casey Example/);
+});
+
+test("rws-redact reads standard input and keeps free text with --personal-only", () => {
+  const record = readFileSync(join(root, fall), "utf8");
+  const r = run(["--personal-only", "-"], record);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.description, JSON.parse(record).description);
+  assert.equal(out.harm.assessedBy, "[redacted]");
+});
+
+test("rws-redact --jsonl prints each record on a line and never prints one it can't redact", () => {
+  const record = JSON.stringify(JSON.parse(readFileSync(join(root, fall), "utf8")));
+  const dir = mkdtempSync(join(tmpdir(), "rws-redact-"));
+  const file = join(dir, "export.jsonl");
+  writeFileSync(file, [record, '{"name": "Jane Secret"', "", '{"title": "Jane Secret"}', record].join("\n") + "\n");
+  const r = run(["--jsonl", file]);
+  rmSync(dir, { recursive: true });
+  assert.equal(r.status, 2);
+  const lines = r.stdout.trim().split("\n");
+  assert.equal(lines.length, 2);
+  for (const l of lines) assert.equal(JSON.parse(l).description, "[redacted]");
+  assert.match(r.stderr, /export\.jsonl:2: not valid JSON; line left out/);
+  assert.match(r.stderr, /export\.jsonl:4: .*can't be detected; line left out/);
+  assert.doesNotMatch(r.stdout + r.stderr, /Jane Secret/);
+});
+
+test("rws-redact exits 2 on usage and read errors, without printing the record", () => {
+  assert.equal(run([]).status, 2);
+  assert.equal(run([fall, fall]).status, 2);
+  assert.equal(run(["--schema", "nope", fall]).status, 2);
+  const missing = run(["no-such-file.json"]);
+  assert.deepEqual([missing.status, missing.stderr.trim()], [2, "no-such-file.json: file not found"]);
+  const bad = run(["-"], '{"recordType": "board-action", "secret": "Jane Secret"');
+  assert.equal(bad.status, 2);
+  assert.equal(bad.stdout, "");
+  assert.doesNotMatch(bad.stderr, /Jane Secret/);
+  const mismatch = run(["--schema", "board-action", fall]);
+  assert.equal(mismatch.status, 0, "a forced format is used as given");
+});
+
+test("rws-redact is installed as a command", () => {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(pkg.bin["rws-redact"], "./dist/redact-cli.js");
+  assert.match(readFileSync(join(root, "dist/redact-cli.js"), "utf8"), /^#!\/usr\/bin\/env node\n/);
+});
