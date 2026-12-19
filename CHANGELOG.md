@@ -3,6 +3,12 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- `rws-redact` prints a record, or JSON Lines of records, with its sensitive fields replaced, as `redact()` does.
+  `--personal-only` keeps free text. A record it can't read or redact is never printed, and its problem is reported
+  without its content.
+
 ## 0.8.0 (2026-12-20)
 
 - `redact(record)` returns a copy of a record with every field the schema marks `x-sensitivity` (personal data and

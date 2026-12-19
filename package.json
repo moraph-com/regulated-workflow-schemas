@@ -50,7 +50,8 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "rws-validate": "./dist/cli.js"
+    "rws-validate": "./dist/cli.js",
+    "rws-redact": "./dist/redact-cli.js"
   },
   "files": [
     "dist",
