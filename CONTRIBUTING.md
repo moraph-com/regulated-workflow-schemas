@@ -52,7 +52,8 @@ so we can agree on the shape before you write it. For a bug in the validator or 
      `0.1.1` with its examples, then step 5) passed every test and check.
    - Because `schemaVersion` is a `const`, this package's `validate()` and `rws-validate` then reject a record that still
      says the old version, even after a change that adds only an optional field. That record stays valid against the
-     old schema at its old `$id`. Say so in the changelog line.
+     old schema at its old `$id`. Say so in the changelog line. Whether to keep it that way is open in
+     [#100](https://github.com/moraph-com/regulated-workflow-schemas/issues/100).
 4. Add a line under `## Unreleased` in `CHANGELOG.md` (add the heading if there isn't one) saying what changed and
    whether it can make a valid record invalid.
 5. Run `npm run types && npm run bundles && npm run docs` and commit the regenerated `types/`, `bundles/` and `docs/`.
