@@ -21,7 +21,7 @@ accreditors, auditors and the public look at closely:
 Each format comes with field-by-field documentation, fictional example records, a validator that also checks the
 cross-field rules JSON Schema can't express, a command-line checker and TypeScript types.
 
-Maintained by [Moraph](https://www.moraph.com). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Maintained by [Moraph](https://www.moraph.com). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md) (Contributor Covenant).
 
 > **Status: first public draft.** Package 0.12.3; every schema is at 0.1.0. The formats may still change before 1.0. See [Versioning](#versioning).
 
