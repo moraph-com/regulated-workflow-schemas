@@ -3,6 +3,11 @@
 All notable changes are recorded here. Each schema is versioned separately (see the README); repository releases are
 tagged `vX.Y.Z`.
 
+## Unreleased
+
+- A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
+  untested. It found one more, `voting-member`, now tested.
+
 ## 0.12.3 (2026-12-20)
 
 - `rws-validate` reports a failure to write its output other than a closed pipe (a full disk) in one line with exit

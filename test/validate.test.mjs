@@ -2,7 +2,7 @@
 // wording of errors people will read, and the edge cases of each rule that the example files don't cover.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { RULES, RULE_DOCS, RECORD_TYPES, detectRecordType, schemas, validate, isValid } from "../dist/index.js";
 
@@ -289,7 +289,7 @@ test("the exported schemas are read-only", () => {
 test("validate() works where run-time code generation is forbidden", () => {
   const script = `
     import { validate } from "./dist/index.js";
-    import { readFileSync } from "node:fs";
+    import { readFileSync, readdirSync } from "node:fs";
     const r = validate(JSON.parse(readFileSync("examples/board-action/valid-council-contract-award.json", "utf8")));
     const bad = validate({ recordType: "board-action" });
     if (!r.valid || bad.valid) process.exit(1);
@@ -343,6 +343,7 @@ test("rules no example exercised: each reported alone when broken", () => {
     ["recused-not-acting", "/motions/0/secondedBy", (r) => (r.motions[0].secondedBy = "m4")],
     ["outcome-matches-motions", "/outcome/result", (r) => (r.outcome.result = "approved-as-amended")],
     ["decided-has-outcome", "/outcome", (r) => delete r.outcome],
+    ["voting-member", "/motions/0/votes/0", (r) => (r.members.find((m) => m.id === "m1").voting = false)],
   ];
   for (const [rule, path, breakIt] of cases) {
     const r = board();
@@ -361,4 +362,23 @@ test("rules no example exercised: each reported alone when broken", () => {
     errors.map((e) => [e.keyword, e.path]),
     [["history-in-order", "/auditTrail/1/at"]],
   );
+});
+
+test("every cross-field rule is exercised by an invalid example or a test", () => {
+  // So a new rule can't ship untested, as five did until a coverage run found them.
+  const tested = new Set();
+  for (const dir of readdirSync(new URL("../examples/", import.meta.url)))
+    for (const f of readdirSync(new URL(`../examples/${dir}/`, import.meta.url)).filter((n) =>
+      n.endsWith(".expect.json"),
+    ))
+      for (const e of JSON.parse(readFileSync(new URL(`../examples/${dir}/${f}`, import.meta.url), "utf8")).errors)
+        if (e.source === "rule") tested.add(e.keyword);
+  const tests = readdirSync(new URL(".", import.meta.url))
+    .filter((f) => f.endsWith(".test.mjs"))
+    .map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+    .join("\n");
+  const untested = Object.values(RULE_DOCS)
+    .flatMap((rules) => Object.keys(rules))
+    .filter((rule) => !tested.has(rule) && !tests.includes(`"${rule}"`));
+  assert.deepEqual(untested, []);
 });
