@@ -141,6 +141,8 @@ npm run lint && npm run format:check
 npm run types          # regenerate types/ after editing a schema
 npm run bundles        # regenerate bundles/ after editing a schema
 npm run docs           # regenerate docs/ after editing a schema or a rule
+npm run generate       # regenerate src/generated/ from schemas/ (the build runs it before TypeScript)
+npm run types:check    # fail if types/ is stale; bundles:check and docs:check do the same for bundles/ and docs/
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the design rules and the review checklist.
