@@ -23,6 +23,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, validate, type RecordType, type ValidationResult } from "./index.js";
+import { oneLine } from "./cli-text.js";
 import { cantReadFile, onOutputError, version, write } from "./cli-shared.js";
 import { jsonlLines, readText } from "./jsonl.js";
 
@@ -61,20 +62,6 @@ function expand(arg: string): string[] {
   if (arg === "-" || !arg.includes("*") || fs.existsSync(arg)) return [arg];
   const matches = fs.globSync(arg).sort();
   return matches.length ? matches : [arg];
-}
-
-/**
- * A file name, field name or message on one line, with control characters shown as escapes (`\n`, `\u001b`). A record
- * controls its field names, and they appear in error messages: a raw newline there could start a line of its own, which
- * GitHub Actions would run as a workflow command (forged annotations, `::stop-commands::`), and an escape sequence could
- * rewrite the terminal.
- */
-function oneLine(s: string): string {
-  // eslint-disable-next-line no-control-regex
-  return s.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (c) => {
-    const named: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\t" };
-    return named[c] ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`;
-  });
 }
 
 /**
@@ -195,7 +182,7 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   if (values.schema !== undefined && !isRecordType(values.schema)) {
-    process.stderr.write(`Unknown --schema ${values.schema}. Use one of: ${RECORD_TYPES.join(", ")}\n`);
+    process.stderr.write(`Unknown --schema ${oneLine(values.schema)}. Use one of: ${RECORD_TYPES.join(", ")}\n`);
     return 2;
   }
   if (values.github && values.json) {
