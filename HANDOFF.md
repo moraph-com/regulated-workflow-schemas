@@ -9,3 +9,7 @@ Defects found and fixed, each with a test:
 JSON`). That text went to terminals, CI logs and `--json` reports, so personal data in a broken export was printed.
    It now says `not valid JSON`, with the position where the parser stopped when there is one, as `rws-redact` already
    did. Test: `test/cli-and-sync.test.mjs`, "never quotes a malformed record's text".
+2. **`validate(record, null)` threw** `TypeError: Cannot read properties of null`, though `validate()` is documented
+   never to throw on bad input and `redact(record, null)` already treats null options as the defaults. A caller
+   writing `validate(record, opts ?? null)` crashed. null options now mean the defaults. Test:
+   `test/validate.test.mjs`, "null options mean the defaults".

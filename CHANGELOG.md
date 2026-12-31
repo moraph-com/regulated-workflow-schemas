@@ -5,6 +5,7 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- **Fixed: `validate(record, null)` threw** instead of using the defaults, as `redact(record, null)` does.
 - **Fixed: `rws-validate` could print a malformed record's text.** For input that isn't JSON it repeated V8's
   message, which can quote the input. It now says `not valid JSON`, with the position where parsing stopped.
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship

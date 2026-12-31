@@ -128,6 +128,13 @@ test("recordType null means detect the format, like undefined (an absent query p
   assert.equal(r.recordType, "board-action");
 });
 
+test("null options mean the defaults, as for redact(), never a crash", () => {
+  const record = example("board-action", "valid-council-contract-award.json");
+  assert.deepEqual(validate(record, null), validate(record));
+  assert.equal(validate({}, null).valid, false);
+  assert.match(validate(null, null).errors[0].message, /must be a JSON object/);
+});
+
 test("statusHistory entries must use the format's own statuses", () => {
   const base = example("vendor-risk-review", "valid-due-diligence-minimal.json");
   const at = "2026-01-05T09:00:00Z";
