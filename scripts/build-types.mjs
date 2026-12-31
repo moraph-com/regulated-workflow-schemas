@@ -1,8 +1,8 @@
 // Generates TypeScript types for every schema into types/. With --check, fails if the committed types are stale.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { compile } from "json-schema-to-typescript";
+import { RECORD_TYPES } from "./record-types.mjs";
 
-const RECORD_TYPES = ["vendor-risk-review", "patient-safety-incident", "permit-application", "board-action"];
 const check = process.argv.includes("--check");
 const schemaUrl = (f) => new URL(`../schemas/${f}`, import.meta.url);
 const typesUrl = (f) => new URL(`../types/${f}`, import.meta.url);

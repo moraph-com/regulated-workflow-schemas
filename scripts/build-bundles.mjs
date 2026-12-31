@@ -11,9 +11,9 @@
 // walking the schemas. A marked field's whole value is sensitive, so paths stop there.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import * as prettier from "prettier";
+import { RECORD_TYPES } from "./record-types.mjs";
 import { escapeSegment, followRef } from "./json-pointer.mjs";
 
-const RECORD_TYPES = ["vendor-risk-review", "patient-safety-incident", "permit-application", "board-action"];
 const check = process.argv.includes("--check");
 const read = (f) => JSON.parse(readFileSync(new URL(`../schemas/${f}`, import.meta.url), "utf8"));
 const out = (f) => new URL(`../bundles/${f}`, import.meta.url);
