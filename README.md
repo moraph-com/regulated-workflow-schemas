@@ -357,7 +357,8 @@ npx rws-validate --github records/*.json     # in GitHub Actions: problems show 
 
 To share a record without its personal data, in a support ticket or a demo, `rws-redact` prints it with every
 personal and free-text field replaced (`redact()` in JavaScript; see [Privacy](#privacy)). A record it can't read or
-redact is never printed, and the exit code is 2. The output is for people to read; it no longer validates:
+redact is never printed, and the exit code is 2, as it is for `--jsonl` input with no records (an export
+that failed upstream). The output is for people to read; it no longer validates:
 
 ```sh
 npx rws-redact my-record.json > shareable.json

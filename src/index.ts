@@ -309,7 +309,9 @@ const fromRule = (e: RuleError): ValidationError => ({
  * if (!result.valid) for (const e of result.errors) console.log(e.path, e.message);
  * ```
  */
-export function validate(record: unknown, options: ValidateOptions = {}): ValidationResult {
+export function validate(record: unknown, options?: ValidateOptions | null): ValidationResult {
+  // null options mean the defaults, as they do for redact(): `validate(record, opts ?? null)` must not throw.
+  options ??= {};
   // JavaScript callers, forms and query strings can pass any string; "constructor" or "__proto__" would otherwise
   // reach the plain-object lookups below and pass every record or throw.
   // null and undefined both mean "detect the format": a query-string parameter that is absent comes back as null.

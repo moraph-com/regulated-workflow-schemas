@@ -136,6 +136,26 @@ test("rws-validate reports a file that isn't JSON without hiding the other resul
   assert.match(r.stdout, /1 valid, 0 invalid, 1 not checked \(2 files\)/);
 });
 
+test("rws-validate never quotes a malformed record's text in its 'not valid JSON' message", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-"));
+  // V8's own message for this input quotes it: Unexpected token 'J', "Jane Roe ..." is not valid JSON.
+  writeFileSync(join(dir, "pasted.json"), "Jane Roe, 12 Example Street");
+  for (const args of [
+    [join(dir, "pasted.json")],
+    ["--json", join(dir, "pasted.json")],
+    ["--jsonl", join(dir, "pasted.json")],
+  ]) {
+    const r = run(["dist/cli.js", ...args]);
+    assert.equal(r.status, 2);
+    assert.match(r.stdout, /not valid JSON/);
+    assert.doesNotMatch(r.stdout + r.stderr, /Jane|Roe|Example Street/);
+  }
+  // Where the parser gives a position, it is kept: that tells the person where to look without quoting anything.
+  writeFileSync(join(dir, "cut.json"), '{"recordType": "board-action" x}');
+  const cut = run(["dist/cli.js", join(dir, "cut.json")]);
+  assert.match(cut.stdout, /not valid JSON \(stops at position 30 \(line 1 column 31\)\)/);
+});
+
 test("rws-validate accepts files saved with a UTF-8 byte order mark", () => {
   const dir = mkdtempSync(join(tmpdir(), "rws-"));
   const file = join(dir, "bom.json");

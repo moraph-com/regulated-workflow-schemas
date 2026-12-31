@@ -5,6 +5,11 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- **Changed: `rws-redact --jsonl` exits 2 with `no records` for empty input** instead of printing nothing and exiting 0,
+  as `rws-validate --jsonl` does, so an export that failed upstream isn't mistaken for a successful redaction.
+- **Fixed: `validate(record, null)` threw** instead of using the defaults, as `redact(record, null)` does.
+- **Fixed: `rws-validate` could print a malformed record's text.** For input that isn't JSON it repeated V8's
+  message, which can quote the input. It now says `not valid JSON`, with the position where parsing stopped.
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
   untested. It found one more, `voting-member`, now tested.
 - `rws-validate` shows a tab in a field name, file name or message as `\t` instead of printing it raw, and escapes
