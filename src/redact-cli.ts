@@ -8,15 +8,11 @@
  *
  * Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be read or redacted.
  */
-import { once } from "node:events";
 import * as fs from "node:fs";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, redact, type RecordType, type RedactOptions } from "./index.js";
+import { cantReadFile, onOutputError, version, write } from "./cli-shared.js";
 import { jsonlLines, readText } from "./jsonl.js";
-
-/** This package's version, from its package.json (next to dist/, where this file runs from). */
-const version = (): string =>
-  (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 const USAGE = `Usage: rws-redact [options] <file.json | ->
 
@@ -32,10 +28,6 @@ Options:
 
 Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be read or redacted.
 `;
-
-async function write(text: string): Promise<void> {
-  if (!process.stdout.write(text)) await once(process.stdout, "drain");
-}
 
 /** A file name or option on one line: control characters (a newline could fake a line of output) shown as escapes. */
 const oneLine = (s: string) =>
@@ -101,10 +93,7 @@ async function main(argv: string[]): Promise<number> {
     try {
       out = JSON.stringify(redactOne(JSON.parse(readText(file)) as unknown, options), null, 2);
     } catch (e) {
-      const code = (e as NodeJS.ErrnoException).code;
-      process.stderr.write(
-        `${name}: ${code === "ENOENT" ? "file not found" : code ? `can't read (${code})` : problem(e)}\n`,
-      );
+      process.stderr.write(`${name}: ${cantReadFile(e) ?? problem(e)}\n`);
       return 2;
     }
     await write(`${out}\n`);
@@ -126,10 +115,7 @@ async function main(argv: string[]): Promise<number> {
       await write(`${out}\n`);
     }
   } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    process.stderr.write(
-      `${name}: ${code === "ENOENT" ? "file not found" : `can't read${code ? ` (${code})` : ""}`}\n`,
-    );
+    process.stderr.write(`${name}: ${cantReadFile(e) ?? "can't read"}\n`);
     return 2;
   }
   return failed ? 2 : 0;
@@ -137,11 +123,7 @@ async function main(argv: string[]): Promise<number> {
 
 // A reader that stops early (`rws-redact --jsonl export.jsonl | head`) closes the pipe: exit quietly, not with 0. Any
 // other output failure (a full disk) is reported in one line, with exit code 2, never a stack trace.
-process.stdout.on("error", (err: NodeJS.ErrnoException) => {
-  if (err.code === "EPIPE") process.exit(141);
-  process.stderr.write(`can't write the output${err.code ? ` (${err.code})` : ""}\n`);
-  process.exit(2);
-});
+onOutputError(() => 141);
 
 void main(process.argv.slice(2)).then((code) => {
   process.exitCode = code;
