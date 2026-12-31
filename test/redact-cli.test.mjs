@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -129,4 +129,23 @@ test("rws-redact is installed as a command", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.equal(pkg.bin["rws-redact"], "./dist/redact-cli.js");
   assert.match(readFileSync(join(root, "dist/redact-cli.js"), "utf8"), /^#!\/usr\/bin\/env node\n/);
+});
+
+test("both tools word an unreadable file the same", { skip: process.platform === "win32" && "no file modes" }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-unreadable-"));
+  const file = join(dir, "locked.json");
+  writeFileSync(file, "{}");
+  chmodSync(file, 0o000);
+  chmodSync(dir, 0o755);
+  // root reads any file, so run the tools as nobody there.
+  const as = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {};
+  try {
+    for (const tool of ["dist/cli.js", "dist/redact-cli.js"]) {
+      const r = spawnSync(process.execPath, [tool, file], { cwd: root, encoding: "utf8", ...as });
+      assert.equal(r.status, 2, `${tool}: ${r.stderr}`);
+      assert.match(r.stdout + r.stderr, /locked\.json: (can't check: )?no permission to read it\n/, tool);
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

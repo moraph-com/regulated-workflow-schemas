@@ -10,6 +10,9 @@ tagged `vX.Y.Z`.
 - `rws-validate` shows a tab in a field name, file name or message as `\t` instead of printing it raw, and escapes
   an unknown `--schema` value. `rws-validate` and `rws-redact` now share one escaping helper, so `rws-redact` shows a
   newline as `\n` (was `\u000a`).
+- `rws-validate` and `rws-redact` share their version lookup, output writing and wording for a file they can't read
+  (`src/cli-shared.ts`), so both now say "no permission to read it" for an unreadable file (rws-redact said
+  `can't read (EACCES)`), and rws-redact says "is a folder" for a folder.
 - `scripts/build-bundles.mjs` and `scripts/build-docs.mjs` follow `$ref`s with one helper, `scripts/json-pointer.mjs`,
   that decodes JSON Pointer escapes (`~1`, `~0`) and nested pointers as `redact()` does, and throws on a ref that leads
   nowhere instead of guessing. A new test builds a record with every field filled, per format, and checks that

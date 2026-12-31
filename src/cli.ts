@@ -20,16 +20,12 @@
  * @module
  */
 import * as fs from "node:fs";
-import { once } from "node:events";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, validate, type RecordType, type ValidationResult } from "./index.js";
 import { oneLine } from "./cli-text.js";
+import { cantReadFile, onOutputError, version, write } from "./cli-shared.js";
 import { jsonlLines, readText } from "./jsonl.js";
-
-/** This package's version, from its package.json (next to dist/, where this file runs from). */
-const version = (): string =>
-  (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 const USAGE = `Usage: rws-validate [options] <file.json | ->...
 
@@ -101,11 +97,11 @@ let worstSoFar = 0;
 
 /** Why a file or line couldn't be checked, in the words the output uses. */
 function readErrorOf(e: unknown, file?: string): string {
-  const err = e as NodeJS.ErrnoException;
-  if (err.code === "ENOENT") return file?.includes("*") ? `no files match ${file}` : "file not found";
-  if (err.code === "EISDIR") return `is a folder: give the files, for example ${file ?? "<folder>"}/*.json`;
-  if (err.code === "EACCES") return "no permission to read it";
-  return err instanceof SyntaxError ? `not valid JSON: ${err.message}` : err.message;
+  if ((e as NodeJS.ErrnoException).code === "EISDIR")
+    return `is a folder: give the files, for example ${file ?? "<folder>"}/*.json`;
+  const cant = cantReadFile(e, file);
+  if (cant) return cant;
+  return e instanceof SyntaxError ? `not valid JSON: ${e.message}` : (e as Error).message;
 }
 
 type Options = Parameters<typeof validate>[1];
@@ -148,11 +144,6 @@ async function checkJsonl(file: string, options: Options, emit: (r: FileResult) 
     return;
   }
   if (!records) await emit({ file, valid: false, recordType: null, errors: [], readError: "no records" });
-}
-
-/** Write to standard output, waiting when a pipe is full so a long export doesn't pile up in memory. */
-async function write(text: string): Promise<void> {
-  if (!process.stdout.write(text)) await once(process.stdout, "drain");
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -296,11 +287,7 @@ async function main(argv: string[]): Promise<number> {
 // was valid (128 + SIGPIPE, what a shell reports for a program stopped by a closed pipe), so `set -o pipefail` scripts
 // still fail. Any other output failure (a full disk) is reported in one line with exit code 2, as rws-redact does,
 // never a stack trace.
-process.stdout.on("error", (err: NodeJS.ErrnoException) => {
-  if (err.code === "EPIPE") process.exit(worstSoFar || 141);
-  process.stderr.write(`can't write the output${err.code ? ` (${err.code})` : ""}\n`);
-  process.exit(2);
-});
+onOutputError(() => worstSoFar || 141);
 
 void main(process.argv.slice(2)).then((code) => {
   process.exitCode = code;
