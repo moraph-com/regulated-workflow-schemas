@@ -12,6 +12,7 @@ import { once } from "node:events";
 import * as fs from "node:fs";
 import { parseArgs } from "node:util";
 import { RECORD_TYPES, isRecordType, redact, type RecordType, type RedactOptions } from "./index.js";
+import { oneLine } from "./cli-text.js";
 import { jsonlLines, readText } from "./jsonl.js";
 
 /** This package's version, from its package.json (next to dist/, where this file runs from). */
@@ -36,10 +37,6 @@ Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be
 async function write(text: string): Promise<void> {
   if (!process.stdout.write(text)) await once(process.stdout, "drain");
 }
-
-/** A file name or option on one line: control characters (a newline could fake a line of output) shown as escapes. */
-const oneLine = (s: string) =>
-  s.replace(/[\p{Cc}\u2028\u2029]/gu, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 /** The redacted copy of one parsed value, which must be a JSON object: anything else isn't a record. */
 function redactOne(value: unknown, options: RedactOptions): unknown {

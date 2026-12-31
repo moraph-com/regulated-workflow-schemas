@@ -63,7 +63,7 @@ test("rws-redact refuses a value that isn't a record, even with --schema", () =>
 test("rws-redact shows control characters in a file name as escapes", () => {
   const r = run(["a\nfake: line.json"]);
   assert.equal(r.status, 2);
-  assert.equal(r.stderr, "a\\u000afake: line.json: file not found\n");
+  assert.equal(r.stderr, "a\\nfake: line.json: file not found\n");
 });
 
 test("rws-redact exits 2 on usage and read errors, without printing the record", () => {

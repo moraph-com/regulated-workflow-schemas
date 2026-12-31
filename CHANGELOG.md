@@ -7,6 +7,9 @@ tagged `vX.Y.Z`.
 
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
   untested. It found one more, `voting-member`, now tested.
+- `rws-validate` shows a tab in a field name, file name or message as `\t` instead of printing it raw, and escapes
+  an unknown `--schema` value. `rws-validate` and `rws-redact` now share one escaping helper, so `rws-redact` shows a
+  newline as `\n` (was `\u000a`).
 
 ## 0.12.3 (2026-12-20)
 

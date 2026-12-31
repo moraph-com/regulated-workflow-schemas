@@ -331,6 +331,22 @@ test("rws-validate keeps each problem on one line, so a record can't forge GitHu
   }
 });
 
+test("a tab in a field name is shown as \\t", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rws-tab-"));
+  const file = join(dir, "tab.json");
+  const record = JSON.parse(
+    readFileSync(new URL("../examples/board-action/valid-council-contract-award.json", import.meta.url), "utf8"),
+  );
+  record["a\tb"] = 1;
+  writeFileSync(file, JSON.stringify(record));
+  for (const args of [["--github", file], [file]]) {
+    const r = run(["dist/cli.js", ...args]);
+    assert.equal(r.status, 1);
+    assert.ok(!r.stdout.includes("\t"), "no raw tab in the output");
+    assert.ok(r.stdout.includes("a\\tb"), "the tab is shown as \\t");
+  }
+});
+
 test("the package's exports resolve by name", async () => {
   const pkg = await import("@moraph/regulated-workflow-schemas");
   assert.equal(typeof pkg.validate, "function");
