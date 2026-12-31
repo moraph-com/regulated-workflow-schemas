@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { RULE_DOCS } from "../dist/rules.js";
 import { esc } from "./md-escape.mjs";
 import { RECORD_TYPES } from "./record-types.mjs";
+import { followRef } from "./json-pointer.mjs";
 
 const check = process.argv.includes("--check");
 const read = (f) => JSON.parse(readFileSync(new URL(`../schemas/${f}`, import.meta.url), "utf8"));
@@ -113,15 +114,17 @@ const anchor = (s) =>
     .replace(/[^a-z0-9 -]/g, "")
     .replace(/ /g, "-");
 
+// A node with its $ref followed (the ref's own description kept), and the name of the common definition it is, if it is
+// one: those are linked to common.md instead of expanded, and the document it is in, which its own local refs resolve
+// against. Throws on a $ref that leads nowhere.
 function resolve(node, local) {
-  if (!node.$ref) return { node, ref: null };
-  const [file, ptr] = node.$ref.split("#");
-  const name = ptr.split("/").pop();
-  const isCommon = file === "common.schema.json" || (file === "" && (local === common || !local.$defs?.[name]));
-  const target = isCommon ? common.$defs[name] : local.$defs[name];
+  if (!node.$ref) return { node, ref: null, doc: local };
+  const { node: target, doc, segments } = followRef(node.$ref, local, common);
+  const isCommonDef = doc === common && segments.length === 2 && segments[0] === "$defs";
   return {
     node: { ...target, ...(node.description ? { description: node.description } : {}) },
-    ref: isCommon ? name : null,
+    ref: isCommonDef ? segments[1] : null,
+    doc,
   };
 }
 
@@ -131,8 +134,8 @@ function typeLabel(node, ref, local) {
   if (node.const !== undefined) return `\`${JSON.stringify(node.const)}\``;
   if (node.enum) return "enum";
   if (node.type === "array") {
-    const { node: item, ref: iref } = resolve(node.items, local);
-    return `array of ${typeLabel(item, iref, local)}`;
+    const { node: item, ref: iref, doc } = resolve(node.items, local);
+    return `array of ${typeLabel(item, iref, doc)}`;
   }
   if (node.type === "string" && node.format) return `string (${node.format})`;
   if (node.type === "string" && node.pattern && ref) return `string (${common.$defs[ref].title.toLowerCase()})`;
@@ -142,7 +145,7 @@ function typeLabel(node, ref, local) {
 function rows(obj, local, prefix, out) {
   const req = new Set(obj.required ?? []);
   for (const [k, raw] of Object.entries(obj.properties ?? {})) {
-    const { node, ref } = resolve(raw, local);
+    const { node, ref, doc } = resolve(raw, local);
     const path = `${prefix}${k}`;
     const enumNote = node.enum ? ` Values: ${node.enum.map((v) => `\`${v}\``).join(", ")}.` : "";
     const examples = (raw.examples ?? node.examples ?? []).filter((x) => typeof x === "string");
@@ -151,13 +154,13 @@ function rows(obj, local, prefix, out) {
       : "";
     const sensitivity = raw["x-sensitivity"] ?? node["x-sensitivity"] ?? "";
     out.push(
-      `| \`${path}\` | ${typeLabel(node, ref, local)} | ${req.has(k) ? "yes" : ""} | ${sensitivity} | ${esc(node.description)}${node.enum && !node.description?.includes(node.enum[0]) ? enumNote : ""}${exampleNote} |`,
+      `| \`${path}\` | ${typeLabel(node, ref, doc)} | ${req.has(k) ? "yes" : ""} | ${sensitivity} | ${esc(node.description)}${node.enum && !node.description?.includes(node.enum[0]) ? enumNote : ""}${exampleNote} |`,
     );
     if (ref) continue;
-    if (node.type === "object" && node.properties) rows(node, local, `${path}.`, out);
+    if (node.type === "object" && node.properties) rows(node, doc, `${path}.`, out);
     if (node.type === "array" && node.items) {
-      const { node: item, ref: iref } = resolve(node.items, local);
-      if (!iref && item.type === "object" && item.properties) rows(item, local, `${path}[].`, out);
+      const { node: item, ref: iref, doc: itemDoc } = resolve(node.items, doc);
+      if (!iref && item.type === "object" && item.properties) rows(item, itemDoc, `${path}[].`, out);
     }
   }
   return out;
@@ -166,7 +169,7 @@ function rows(obj, local, prefix, out) {
 // Conditional requirements (if/then, anyOf of required) anywhere in the schema, described in words.
 function conditions(node, local, path, out) {
   if (!node || typeof node !== "object") return out;
-  const { node: n } = node.$ref && !node.$ref.startsWith("common") ? resolve(node, local) : { node };
+  const { node: n, doc } = node.$ref && !node.$ref.startsWith("common") ? resolve(node, local) : { node, doc: local };
   const at = path || "the record";
   const ifs = [n, ...(n.allOf ?? [])].filter((x) => x.if);
   for (const x of ifs) {
@@ -193,8 +196,8 @@ function conditions(node, local, path, out) {
     out.push(`- \`${at}\` needs at least one of \`${n.anyOf.map((a) => a.required[0]).join("`, `")}\`.`);
   for (const [k, v] of Object.entries(n.properties ?? {})) {
     const p = path ? `${path}.${k}` : k;
-    conditions(v, local, p, out);
-    if (v.items) conditions(v.items, local, `${p}[]`, out);
+    conditions(v, doc, p, out);
+    if (v.items) conditions(v.items, doc, `${p}[]`, out);
   }
   return out;
 }

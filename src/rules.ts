@@ -666,7 +666,6 @@ const vendorRisk: RuleCheck = (r) => {
 
 /** Rules every format shares, documented once and merged into each format's entry. */
 const ENVELOPE_DOCS = {
-  "unique-ids": "Ids in each list (attachments, and the format's other id-bearing lists) are unique within that list.",
   "dates-in-order":
     "Pairs of dates that must be in order are: updatedAt is not before createdAt, plus the format's own pairs listed here.",
   "history-in-order": "statusHistory and auditTrail are oldest first.",
@@ -679,8 +678,8 @@ const ENVELOPE_DOCS = {
  */
 export const RULE_DOCS: Readonly<Record<RecordType, Readonly<Record<string, string>>>> = {
   "vendor-risk-review": {
-    ...ENVELOPE_DOCS,
     "unique-ids": "Assessments, findings and attachments each have ids that are unique within their list.",
+    ...ENVELOPE_DOCS,
     "dates-in-order":
       "updatedAt is not before createdAt; a service's endDate is not before its startDate; an assessment's periodEnd is not before its periodStart; a risk acceptance doesn't expire before it was accepted; nextReviewDue is not before lastReviewedOn.",
     "assessment-exists": "A finding's assessmentId names an assessment in the same review.",
@@ -689,8 +688,8 @@ export const RULE_DOCS: Readonly<Record<RecordType, Readonly<Record<string, stri
       "A review with status approved has a decision of approved or approved-with-conditions; one with status rejected has a decision of rejected (when a decision is given).",
   },
   "patient-safety-incident": {
-    ...ENVELOPE_DOCS,
     "unique-ids": "Attachments have unique ids.",
+    ...ENVELOPE_DOCS,
     "dates-in-order":
       "updatedAt is not before createdAt; the report is not dated before the event was discovered; the investigation was not completed before it started.",
     "occurred-before-discovered": "The event did not occur after it was discovered.",
@@ -705,8 +704,8 @@ export const RULE_DOCS: Readonly<Record<RecordType, Readonly<Record<string, stri
       "For an anonymous report, the first statusHistory entry has no by, and no auditTrail entry records who created or submitted it.",
   },
   "permit-application": {
-    ...ENVELOPE_DOCS,
     "unique-ids": "Attachments have unique ids.",
+    ...ENVELOPE_DOCS,
     "dates-in-order":
       "updatedAt is not before createdAt; a statutory clock pause doesn't end before it starts; a plan review isn't completed before it started; the decision isn't dated before submission; the permit doesn't expire before it was decided.",
     "attachment-exists": "Every submitted document points at an entry in attachments.",
@@ -716,8 +715,8 @@ export const RULE_DOCS: Readonly<Record<RecordType, Readonly<Record<string, stri
       "An application with status approved, denied, withdrawn or revoked has a decision with the same outcome, when a decision is given.",
   },
   "board-action": {
-    ...ENVELOPE_DOCS,
     "unique-ids": "Members, motions and attachments each have ids that are unique within their list.",
+    ...ENVELOPE_DOCS,
     "member-exists": "Every member id used (presiding officer, mover, seconder, voters, recusals) is in members.",
     "attachment-exists": "Every attachment id on the agenda item is in attachments.",
     "quorum-consistent": "quorum.present is not more than the number of voting members listed.",

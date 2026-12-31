@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import * as prettier from "prettier";
 import { RECORD_TYPES } from "./record-types.mjs";
+import { escapeSegment, followRef } from "./json-pointer.mjs";
 
 const check = process.argv.includes("--check");
 const read = (f) => JSON.parse(readFileSync(new URL(`../schemas/${f}`, import.meta.url), "utf8"));
@@ -46,19 +47,12 @@ function marked(node, doc, path, out, stack = []) {
   }
   const next = [...stack, node];
   if (node.$ref) {
-    const [file, pointer] = node.$ref.split("#");
-    const target = file === "common.schema.json" ? common : file === "" ? doc : null;
-    if (!target) throw new Error(`can't follow $ref ${node.$ref}`);
-    const sub = pointer
-      .split("/")
-      .slice(1)
-      .reduce((o, k) => o?.[k], target);
+    const { node: sub, doc: target } = followRef(node.$ref, doc, common);
     marked(sub, target, path, out, next);
   }
   for (const k of ["allOf", "anyOf", "oneOf"]) for (const b of node[k] ?? []) marked(b, doc, path, out, next);
   for (const k of ["then", "else"]) marked(node[k], doc, path, out, next);
-  for (const [k, v] of Object.entries(node.properties ?? {}))
-    marked(v, doc, `${path}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`, out, next);
+  for (const [k, v] of Object.entries(node.properties ?? {})) marked(v, doc, `${path}/${escapeSegment(k)}`, out, next);
   if (node.items) marked(node.items, doc, `${path}/*`, out, next);
 }
 
