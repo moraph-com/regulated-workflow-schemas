@@ -114,7 +114,17 @@ function readErrorOf(e: unknown, file?: string): string {
     return `is a folder: give the files, for example ${file ?? "<folder>"}/*.json`;
   const cant = cantReadFile(e, file);
   if (cant) return cant;
-  return e instanceof SyntaxError ? `not valid JSON: ${e.message}` : (e as Error).message;
+  return e instanceof SyntaxError ? notJson(e) : (e as Error).message;
+}
+
+/**
+ * "not valid JSON", with where the parser stopped when it says so, but never the parser's own message: for some input
+ * V8 quotes the text it read (`Unexpected token 'J', "Jane Roe" is not valid JSON`), and these lines go to terminals,
+ * CI logs and --json reports, so a malformed record's personal data would be printed. rws-redact says the same.
+ */
+function notJson(e: SyntaxError): string {
+  const at = /\bat position \d+(?: \(line \d+ column \d+\))?/.exec(e.message);
+  return at ? `not valid JSON (stops ${at[0]})` : "not valid JSON";
 }
 
 type Options = Parameters<typeof validate>[1];

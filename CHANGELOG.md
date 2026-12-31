@@ -5,6 +5,8 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- **Fixed: `rws-validate` could print a malformed record's text.** For input that isn't JSON it repeated V8's
+  message, which can quote the input. It now says `not valid JSON`, with the position where parsing stopped.
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
   untested. It found one more, `voting-member`, now tested.
 - `rws-validate` and `rws-redact` share their version lookup, output writing and wording for a file they can't read
