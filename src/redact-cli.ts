@@ -30,7 +30,6 @@ Options:
 Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be read or redacted.
 `;
 
-
 /** The redacted copy of one parsed value, which must be a JSON object: anything else isn't a record. */
 function redactOne(value: unknown, options: RedactOptions): unknown {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError("not a JSON object");
