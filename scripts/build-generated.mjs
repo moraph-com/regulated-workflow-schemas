@@ -6,24 +6,15 @@
 // Why precompile: Ajv normally compiles a schema at run time with `new Function`, which Cloudflare Workers, Chrome
 // extensions and pages with a strict Content-Security-Policy forbid. Standalone code is ordinary JavaScript, so the
 // validator runs anywhere ES modules run. The output is derived and git-ignored; `npm run build` regenerates it.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import standaloneCode from "ajv/dist/standalone/index.js";
 import addFormats from "ajv-formats";
+import { RECORD_TYPES } from "./record-types.mjs";
 
-const RECORD_TYPES = ["vendor-risk-review", "patient-safety-incident", "permit-application", "board-action"];
 const schemaDir = new URL("../schemas/", import.meta.url);
 const outDir = new URL("../src/generated/", import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, schemaDir), "utf8"));
-
-// Fail loudly if someone adds a schema file without registering its record type here and in src/schemas.ts.
-const files = readdirSync(schemaDir)
-  .filter((f) => f.endsWith(".schema.json"))
-  .sort();
-const expected = ["common.schema.json", ...RECORD_TYPES.map((t) => `${t}.schema.json`)].sort();
-if (JSON.stringify(files) !== JSON.stringify(expected)) {
-  throw new Error(`schemas/ holds ${files.join(", ")}; expected ${expected.join(", ")}`);
-}
 
 const common = read("common.schema.json");
 const records = Object.fromEntries(RECORD_TYPES.map((t) => [t, read(`${t}.schema.json`)]));

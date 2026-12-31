@@ -4,8 +4,8 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { RULE_DOCS } from "../dist/rules.js";
 import { esc } from "./md-escape.mjs";
+import { RECORD_TYPES } from "./record-types.mjs";
 
-const RECORD_TYPES = ["vendor-risk-review", "patient-safety-incident", "permit-application", "board-action"];
 const check = process.argv.includes("--check");
 const read = (f) => JSON.parse(readFileSync(new URL(`../schemas/${f}`, import.meta.url), "utf8"));
 const common = read("common.schema.json");
