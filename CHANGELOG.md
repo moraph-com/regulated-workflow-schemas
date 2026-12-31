@@ -7,6 +7,10 @@ tagged `vX.Y.Z`.
 
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
   untested. It found one more, `voting-member`, now tested.
+- `scripts/build-bundles.mjs` and `scripts/build-docs.mjs` follow `$ref`s with one helper, `scripts/json-pointer.mjs`,
+  that decodes JSON Pointer escapes (`~1`, `~0`) and nested pointers as `redact()` does, and throws on a ref that leads
+  nowhere instead of guessing. A new test builds a record with every field filled, per format, and checks that
+  `bundles/sensitive-fields.json` lists exactly what `redact()` replaces in it.
 
 ## 0.12.3 (2026-12-20)
 
