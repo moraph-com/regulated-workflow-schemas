@@ -52,8 +52,7 @@ function marked(node, doc, path, out, stack = []) {
   }
   for (const k of ["allOf", "anyOf", "oneOf"]) for (const b of node[k] ?? []) marked(b, doc, path, out, next);
   for (const k of ["then", "else"]) marked(node[k], doc, path, out, next);
-  for (const [k, v] of Object.entries(node.properties ?? {}))
-    marked(v, doc, `${path}/${escapeSegment(k)}`, out, next);
+  for (const [k, v] of Object.entries(node.properties ?? {})) marked(v, doc, `${path}/${escapeSegment(k)}`, out, next);
   if (node.items) marked(node.items, doc, `${path}/*`, out, next);
 }
 
