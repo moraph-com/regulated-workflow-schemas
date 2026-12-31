@@ -1,0 +1,10 @@
+{
+  "reason": "A member who has recused themself from the item can't move (or second) a motion on it.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "recused-not-acting",
+      "path": "/motions/0/movedBy"
+    }
+  ]
+}

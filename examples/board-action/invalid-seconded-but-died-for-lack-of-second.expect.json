@@ -1,0 +1,10 @@
+{
+  "reason": "A motion that died for lack of a second can't also name a member who seconded it.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "no-second-recorded",
+      "path": "/motions/0/secondedBy"
+    }
+  ]
+}

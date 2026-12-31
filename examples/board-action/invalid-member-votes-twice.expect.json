@@ -1,0 +1,10 @@
+{
+  "reason": "Each member can appear only once in a motion's votes; a second entry would be counted twice.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "one-vote-each",
+      "path": "/motions/0/votes/5"
+    }
+  ]
+}

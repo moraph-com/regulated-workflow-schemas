@@ -1,0 +1,10 @@
+{
+  "reason": "A motion's appliesToMotionId must name another motion in the record; mo9 is not one of them.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "motion-exists",
+      "path": "/motions/0/appliesToMotionId"
+    }
+  ]
+}

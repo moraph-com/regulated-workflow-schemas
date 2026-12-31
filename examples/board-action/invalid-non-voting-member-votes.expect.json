@@ -1,0 +1,10 @@
+{
+  "reason": "A non-voting (ex officio) member's vote can't be recorded as yes, no or abstain.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "voting-member",
+      "path": "/motions/0/votes/4"
+    }
+  ]
+}

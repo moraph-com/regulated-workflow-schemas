@@ -1,0 +1,10 @@
+{
+  "reason": "Once an item is decided (here, its minutes are approved), the record needs an outcome.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "decided-has-outcome",
+      "path": "/outcome"
+    }
+  ]
+}

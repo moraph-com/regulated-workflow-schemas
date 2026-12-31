@@ -1,0 +1,10 @@
+{
+  "reason": "The status and the decision must agree: a status of approved over a decision of issued tells the applicant two different things.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "status-matches-decision",
+      "path": "/decision/outcome"
+    }
+  ]
+}

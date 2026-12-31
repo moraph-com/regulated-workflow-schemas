@@ -56,3 +56,20 @@ for (const t of RECORD_TYPES) {
     });
   }
 }
+
+// Every cross-field rule in src/rules.ts is shown failing by at least one invalid example, because the examples are
+// what adopters read to see what each rule refuses. A new rule must land with its example.
+test("every rule in src/rules.ts has an invalid example whose .expect.json names it", () => {
+  const rules = new Set(
+    [...readFileSync(new URL("../src/rules.ts", import.meta.url), "utf8").matchAll(/\brule: "([a-z0-9-]+)"/g)].map(
+      (m) => m[1],
+    ),
+  );
+  assert.ok(rules.size > 0, "found no rules in src/rules.ts");
+  const shown = new Set();
+  for (const t of RECORD_TYPES)
+    for (const f of readdirSync(dir(t)).filter((x) => x.endsWith(".expect.json")))
+      for (const e of json(new URL(f, dir(t))).errors ?? []) if (e.source === "rule") shown.add(e.keyword);
+  const missing = [...rules].filter((r) => !shown.has(r)).sort();
+  assert.deepEqual(missing, [], `rules with no invalid example: ${missing.join(", ")}`);
+});

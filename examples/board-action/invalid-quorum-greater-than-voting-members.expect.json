@@ -1,0 +1,10 @@
+{
+  "reason": "The quorum count can't be larger than the number of voting members: five voting members are listed, so six present is a typo.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "quorum-consistent",
+      "path": "/meeting/quorum/present"
+    }
+  ]
+}

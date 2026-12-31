@@ -5,6 +5,10 @@ tagged `vX.Y.Z`.
 
 ## Unreleased
 
+- Nine rules that had no invalid example now have one: `quorum-consistent`, `no-second-recorded`,
+  `recused-not-acting`, `motion-exists`, `one-vote-each`, `voting-member`, `recusal-recorded`, `decided-has-outcome`
+  (board-action) and `status-matches-decision` (permit-application and vendor-risk-review). A new test in
+  `test/examples.test.mjs` requires every rule in `src/rules.ts` to be named by at least one `.expect.json`.
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
   untested. It found one more, `voting-member`, now tested.
 - `rws-validate` and `rws-redact` share their version lookup, output writing and wording for a file they can't read

@@ -1,0 +1,10 @@
+{
+  "reason": "The status and the decision must agree: a review shown as approved over a decision of rejected tells procurement two different things.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "status-matches-decision",
+      "path": "/decision/outcome"
+    }
+  ]
+}

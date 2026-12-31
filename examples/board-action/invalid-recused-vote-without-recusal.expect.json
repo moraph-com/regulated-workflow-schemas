@@ -1,0 +1,10 @@
+{
+  "reason": "A vote of recused needs a matching entry in recusals, so the conflict of interest is disclosed.",
+  "errors": [
+    {
+      "source": "rule",
+      "keyword": "recusal-recorded",
+      "path": "/motions/0/votes/3/vote"
+    }
+  ]
+}
