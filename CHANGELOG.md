@@ -7,6 +7,9 @@ tagged `vX.Y.Z`.
 
 - A test requires every cross-field rule to be exercised by an invalid example or a test, so a new rule can't ship
   untested. It found one more, `voting-member`, now tested.
+- `rws-validate` and `rws-redact` share their version lookup, output writing and wording for a file they can't read
+  (`src/cli-shared.ts`), so both now say "no permission to read it" for an unreadable file (rws-redact said
+  `can't read (EACCES)`), and rws-redact says "is a folder" for a folder.
 
 ## 0.12.3 (2026-12-20)
 
