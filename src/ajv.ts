@@ -11,29 +11,25 @@
  */
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormatsModule from "ajv-formats";
+import ajvOptions from "./ajv-options.json" with { type: "json" };
 import { RECORD_TYPES, commonSchema, schemas } from "./schemas.js";
 
 /**
- * The Ajv options the schemas are written to pass: Ajv's strict mode, except `strictRequired`. The formats use
- * conditional `required` (inside `if`/`then` and `anyOf`) for properties declared on the parent object, which is
- * standard JSON Schema but which `strictRequired` can't see. `scripts/build-generated.mjs` precompiles with the same
- * options, so `createAjv()` and `validate()` accept exactly the same records.
+ * The Ajv options the schemas are written to pass: Ajv's strict mode, except the check for `required` properties the
+ * same schema object doesn't declare. The formats use conditional `required` (inside `if`/`then` and `anyOf`) for
+ * properties declared on the parent object, which is standard JSON Schema but which that check can't see. The values
+ * live in `src/ajv-options.json`, which `scripts/build-generated.mjs` also reads when it precompiles, so `createAjv()`
+ * and `validate()` accept exactly the same records.
  */
-export const STRICT = {
-  strictSchema: true,
-  strictNumbers: true,
-  strictTypes: true,
-  strictTuples: true,
-  strictRequired: false,
-} as const;
+export const STRICT: Readonly<typeof ajvOptions.strict> = ajvOptions.strict;
 
 /**
  * Annotation keywords the schemas use beyond JSON Schema 2020-12. They don't affect validation; Ajv's strict mode only
  * needs to be told they exist. `x-sensitivity` marks fields that hold personal data (`personal`) or unstructured
  * narrative that may contain anything (`free-text`), so redaction and export tools can find them. Validators in other
- * languages ignore unknown keywords, as the specification requires.
+ * languages ignore unknown keywords, as the specification requires. Listed in `src/ajv-options.json`.
  */
-export const ANNOTATION_KEYWORDS = ["x-sensitivity"] as const;
+export const ANNOTATION_KEYWORDS: readonly string[] = ajvOptions.annotationKeywords;
 
 // ajv-formats is CommonJS; under NodeNext its default import is the module object, so unwrap `.default` when present.
 const addFormats = ((addFormatsModule as unknown as { default?: typeof addFormatsModule }).default ??
