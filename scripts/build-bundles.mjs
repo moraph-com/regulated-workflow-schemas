@@ -11,6 +11,7 @@
 // walking the schemas. A marked field's whole value is sensitive, so paths stop there.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import * as prettier from "prettier";
+import { escapeSegment, followRef } from "./json-pointer.mjs";
 
 const RECORD_TYPES = ["vendor-risk-review", "patient-safety-incident", "permit-application", "board-action"];
 const check = process.argv.includes("--check");
@@ -46,19 +47,13 @@ function marked(node, doc, path, out, stack = []) {
   }
   const next = [...stack, node];
   if (node.$ref) {
-    const [file, pointer] = node.$ref.split("#");
-    const target = file === "common.schema.json" ? common : file === "" ? doc : null;
-    if (!target) throw new Error(`can't follow $ref ${node.$ref}`);
-    const sub = pointer
-      .split("/")
-      .slice(1)
-      .reduce((o, k) => o?.[k], target);
+    const { node: sub, doc: target } = followRef(node.$ref, doc, common);
     marked(sub, target, path, out, next);
   }
   for (const k of ["allOf", "anyOf", "oneOf"]) for (const b of node[k] ?? []) marked(b, doc, path, out, next);
   for (const k of ["then", "else"]) marked(node[k], doc, path, out, next);
   for (const [k, v] of Object.entries(node.properties ?? {}))
-    marked(v, doc, `${path}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`, out, next);
+    marked(v, doc, `${path}/${escapeSegment(k)}`, out, next);
   if (node.items) marked(node.items, doc, `${path}/*`, out, next);
 }
 
