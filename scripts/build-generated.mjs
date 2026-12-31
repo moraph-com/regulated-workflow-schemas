@@ -15,6 +15,8 @@ const RECORD_TYPES = ["vendor-risk-review", "patient-safety-incident", "permit-a
 const schemaDir = new URL("../schemas/", import.meta.url);
 const outDir = new URL("../src/generated/", import.meta.url);
 const read = (f) => JSON.parse(readFileSync(new URL(f, schemaDir), "utf8"));
+// The same strict options and annotation keywords src/ajv.ts gives createAjv(), so both paths accept the same records.
+const ajvOptions = JSON.parse(readFileSync(new URL("../src/ajv-options.json", import.meta.url), "utf8"));
 
 // Fail loudly if someone adds a schema file without registering its record type here and in src/schemas.ts.
 const files = readdirSync(schemaDir)
@@ -46,7 +48,7 @@ export const records: Record<string, Record<string, unknown>> = ${JSON.stringify
 // Annotations don't affect validation, so leave them out of the compiled code: it keeps the bundle a browser or Worker
 // downloads several times smaller. Keyword names are only stripped from schema objects, never from the maps whose keys
 // are property names (a property can be called "description").
-const ANNOTATIONS = new Set(["title", "description", "examples", "x-sensitivity", "$comment"]);
+const ANNOTATIONS = new Set(["title", "description", "examples", "$comment", ...ajvOptions.annotationKeywords]);
 const MAPS = new Set(["properties", "$defs", "patternProperties", "dependentSchemas"]);
 function stripAnnotations(node) {
   if (Array.isArray(node)) return node.map(stripAnnotations);
@@ -61,17 +63,15 @@ function stripAnnotations(node) {
   return out;
 }
 
-// These options must match createAjv() in src/ajv.ts so both paths accept exactly the same records.
 const ajv = new Ajv2020({
-  strict: true,
-  strictRequired: false,
+  ...ajvOptions.strict,
   allErrors: true,
   // Compile each shared definition once and call it, instead of copying it into every place that refers to it.
   inlineRefs: false,
   code: { source: true, esm: true, lines: false },
 });
 addFormats.default(ajv);
-ajv.addVocabulary(["x-sensitivity"]); // annotation only; keep in step with ANNOTATION_KEYWORDS in src/ajv.ts
+ajv.addVocabulary(ajvOptions.annotationKeywords);
 ajv.addSchema(stripAnnotations(common));
 for (const s of Object.values(records)) ajv.addSchema(stripAnnotations(s));
 let code = standaloneCode.default(ajv, Object.fromEntries(RECORD_TYPES.map((t) => [camel(t), records[t].$id])));
