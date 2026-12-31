@@ -10,6 +10,10 @@ tagged `vX.Y.Z`.
 - `rws-validate` shows a tab in a field name, file name or message as `\t` instead of printing it raw, and escapes
   an unknown `--schema` value. `rws-validate` and `rws-redact` now share one escaping helper, so `rws-redact` shows a
   newline as `\n` (was `\u000a`).
+- `scripts/build-bundles.mjs` and `scripts/build-docs.mjs` follow `$ref`s with one helper, `scripts/json-pointer.mjs`,
+  that decodes JSON Pointer escapes (`~1`, `~0`) and nested pointers as `redact()` does, and throws on a ref that leads
+  nowhere instead of guessing. A new test builds a record with every field filled, per format, and checks that
+  `bundles/sensitive-fields.json` lists exactly what `redact()` replaces in it.
 
 ## 0.12.3 (2026-12-20)
 

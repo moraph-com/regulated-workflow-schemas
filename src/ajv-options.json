@@ -1,0 +1,10 @@
+{
+  "strict": {
+    "strictSchema": true,
+    "strictNumbers": true,
+    "strictTypes": true,
+    "strictTuples": true,
+    "strictRequired": false
+  },
+  "annotationKeywords": ["x-sensitivity"]
+}

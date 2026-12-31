@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { RECORD_TYPES, commonSchema, redact, schemas } from "../dist/index.js";
+import { followRef } from "../scripts/json-pointer.mjs";
 
 const example = (type, name) =>
   JSON.parse(readFileSync(new URL(`../examples/${type}/${name}`, import.meta.url), "utf8"));
@@ -184,4 +185,80 @@ test("bundles/sensitive-fields.json lists exactly what redact replaces in the ex
     }
   }
   assert.ok(compared > 50, `only ${compared} listed fields found in the examples`);
+});
+
+test("sensitive-fields.json matches redact() on a record with every field filled", () => {
+  // The examples fill only some fields, so build, per format, a record from the schema itself with every property
+  // present (one item in each array) and a value that fits each field. redact() must then replace exactly the paths
+  // bundles/sensitive-fields.json lists, with * as item 0: no more (a field the list misses), no fewer.
+  const fields = JSON.parse(readFileSync(new URL("../bundles/sensitive-fields.json", import.meta.url), "utf8"));
+  const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+  // Every schema node that applies at one place, as redact() sees them: $refs followed, combinator branches included.
+  const expand = (start) => {
+    const out = [];
+    const queue = [start];
+    for (let at = queue.shift(); at; at = queue.shift()) {
+      if (out.some((o) => o.node === at.node)) continue;
+      out.push(at);
+      const { node, doc } = at;
+      if (typeof node.$ref === "string") queue.push(followRef(node.$ref, doc, commonSchema));
+      for (const k of ["allOf", "anyOf", "oneOf"]) for (const n of node[k] ?? []) queue.push({ node: n, doc });
+      for (const k of ["then", "else"]) if (isObject(node[k])) queue.push({ node: node[k], doc });
+    }
+    return out;
+  };
+  const FORMATS = {
+    date: "2026-01-02",
+    "date-time": "2026-01-02T03:04:05Z",
+    email: "a@example.org",
+    uri: "https://example.org/a",
+  };
+  const fill = (at, stack = []) => {
+    const nodes = expand(at).map(({ node, doc }) => ({ node, doc }));
+    const first = (k) => nodes.find(({ node }) => k in node)?.node[k];
+    if (first("const") !== undefined) return first("const");
+    if (first("enum")) return first("enum")[0];
+    const types = nodes.flatMap(({ node }) => node.type ?? []);
+    const props = nodes.filter(({ node }) => isObject(node.properties));
+    if (props.length) {
+      if (nodes.some(({ node }) => stack.includes(node))) return {};
+      const next = [...stack, ...nodes.map(({ node }) => node)];
+      const out = {};
+      for (const { node, doc } of props)
+        for (const [k, v] of Object.entries(node.properties))
+          // extensions is replaced whole because nothing describes its content; the list says so instead of naming it.
+          if (k !== "extensions" && !(k in out)) out[k] = fill({ node: v, doc }, next);
+      return out;
+    }
+    const items = nodes.find(({ node }) => isObject(node.items));
+    if (items) return [fill({ node: items.node.items, doc: items.doc }, stack)];
+    const example = first("examples")?.[0];
+    if (example !== undefined) return example;
+    if (types.includes("string")) return FORMATS[first("format")] ?? "x".repeat(first("minLength") ?? 1);
+    if (types.includes("integer") || types.includes("number")) return first("minimum") ?? 1;
+    if (types.includes("boolean")) return true;
+    return null;
+  };
+  const flat = (v, p = "") =>
+    v && typeof v === "object"
+      ? Object.entries(v).flatMap(([k, x]) => flat(x, `${p}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`))
+      : [[p, v]];
+  for (const type of RECORD_TYPES) {
+    const record = fill({ node: schemas[type], doc: schemas[type] });
+    assert.deepEqual(redact(record, { sensitivity: [] }), record, `${type}: every generated value fits its field`);
+    const replaced = flat(redact(record))
+      .filter(([, v]) => v === "[redacted]")
+      .map(([p]) => p)
+      .sort();
+    const listed = [...fields[type].personal, ...fields[type]["free-text"]]
+      .map((p) =>
+        p
+          .split("/")
+          .map((s) => (s === "*" ? "0" : s))
+          .join("/"),
+      )
+      .sort();
+    assert.deepEqual(replaced, listed, type);
+    assert.ok(listed.length > 10, `${type}: only ${listed.length} listed fields`);
+  }
 });
