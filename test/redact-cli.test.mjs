@@ -47,6 +47,19 @@ test("rws-redact --jsonl prints each record on a line and never prints one it ca
   assert.doesNotMatch(r.stdout + r.stderr, /Jane Secret/);
 });
 
+test("rws-redact --jsonl says so when the input has no records, instead of succeeding silently", () => {
+  for (const input of ["", "\n\n", "  \r\n"]) {
+    const r = run(["--jsonl", "-"], input);
+    assert.deepEqual([r.status, r.stdout, r.stderr], [2, "", "standard input: no records\n"], JSON.stringify(input));
+  }
+  const dir = mkdtempSync(join(tmpdir(), "rws-redact-"));
+  writeFileSync(join(dir, "empty.jsonl"), "");
+  const file = run(["--jsonl", join(dir, "empty.jsonl")]);
+  rmSync(dir, { recursive: true });
+  assert.equal(file.status, 2);
+  assert.match(file.stderr, /empty\.jsonl: no records/);
+});
+
 test("rws-redact refuses a value that isn't a record, even with --schema", () => {
   const r = run(
     ["--schema", "board-action", "--jsonl", "-"],

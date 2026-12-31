@@ -6,7 +6,8 @@
  * A record that can't be read or redacted is never printed, not even in part: its problem goes to standard error,
  * without the record's content, and the exit code is 2. With `--jsonl` the other lines are still printed, in order.
  *
- * Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be read or redacted.
+ * Exit codes: 0 every record printed, 2 a usage error, a record that couldn't be read or redacted, or (with `--jsonl`)
+ * input with no records.
  */
 import * as fs from "node:fs";
 import { parseArgs } from "node:util";
@@ -26,7 +27,8 @@ Options:
   -v, --version     print the version
   -h, --help        show this help
 
-Exit codes: 0 every record printed, 2 a usage error or a record that couldn't be read or redacted.
+Exit codes: 0 every record printed, 2 a usage error, a record that couldn't be read or redacted,
+or --jsonl input with no records.
 `;
 
 /** A file name or option on one line: control characters (a newline could fake a line of output) shown as escapes. */
@@ -101,9 +103,11 @@ async function main(argv: string[]): Promise<number> {
   }
 
   let failed = false;
+  let records = 0;
   try {
     for await (const { line, text } of jsonlLines(file === "-" ? process.stdin : fs.createReadStream(file))) {
       if (!text.trim()) continue;
+      records++;
       let out: string;
       try {
         out = JSON.stringify(redactOne(JSON.parse(text) as unknown, options));
@@ -116,6 +120,12 @@ async function main(argv: string[]): Promise<number> {
     }
   } catch (e) {
     process.stderr.write(`${name}: ${cantReadFile(e) ?? "can't read"}\n`);
+    return 2;
+  }
+  // An empty export is far more often a step before this one that failed (`export | rws-redact --jsonl -` without
+  // pipefail) than a real empty one: say so, and don't report success, as rws-validate does.
+  if (!records) {
+    process.stderr.write(`${name}: no records\n`);
     return 2;
   }
   return failed ? 2 : 0;

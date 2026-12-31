@@ -13,3 +13,8 @@ JSON`). That text went to terminals, CI logs and `--json` reports, so personal d
    never to throw on bad input and `redact(record, null)` already treats null options as the defaults. A caller
    writing `validate(record, opts ?? null)` crashed. null options now mean the defaults. Test:
    `test/validate.test.mjs`, "null options mean the defaults".
+3. **`rws-redact --jsonl` succeeded silently on empty input.** Given an empty file, or an empty pipe from an export
+   that failed upstream, it printed nothing and exited 0, so `export | rws-redact --jsonl - > redacted.jsonl` looked
+   like a successful run. `rws-validate --jsonl` already reports "no records" with exit code 2; `rws-redact` now says
+   `<input>: no records` on standard error and exits 2 too. This changes the exit code for a deliberately empty
+   export. Test: `test/redact-cli.test.mjs`, "says so when the input has no records".
